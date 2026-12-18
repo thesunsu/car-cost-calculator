@@ -438,6 +438,11 @@
         <div class="filter-label"><span>선호 차종</span></div>
         <div class="chips" id="type-chips"></div>
       </div>
+
+      <div class="filter-group">
+        <div class="filter-label"><span>정렬 기준</span></div>
+        <div class="chips" id="sort-chips"></div>
+      </div>
     </div>
 
     <div class="summary-card" id="best-card"></div>
@@ -448,7 +453,7 @@
       신차 가격은 2026년 12월 제조사 공식 가격표 기준(개별소비세 감면 반영, 배송비·보험료·할부이자·전기차·수소차 보조금·딜러 할인 제외)이며, 차값 5,000만 원 초과 모델만 담았어요. 5,000만 원 이하 차량은 '첫차·출퇴근 가성비 추천기'에서 비교하세요.<br>
       연료비 계산 기준: 휘발유 1,650원/L · 경유 1,480원/L · 전기차 충전 320원/kWh · 수소 10,369원/kg. 자동차세는 차령 감면(3년차부터 매년 5%, 최대 50%) 적용.<br>
       연간 주행거리는 고른 구간의 왕복 중간값 × 주 5일(연 250일)에 여가·용무 주행 60%를 더한 값입니다.<br>
-      유지비는 선택한 보유기간(1~10년) 동안의 자동차세·연료/충전비·정비 예비비 합계이고, 초기비용은 차값과 취득세를 더한 금액입니다. 정비 예비비는 신차 연 20만원(소모품·보험료 제외)으로 잡았습니다. 수입차는 부품·정비 단가가 높아 이 금액의 1.6배로 계산했습니다.
+      유지비는 선택한 보유기간(1~10년) 동안의 자동차세·연료/충전비·정비 예비비 합계이고, 초기비용은 차값과 취득세를 더한 금액이고, 총 소요비용은 초기비용에 보유기간 유지비를 더한 금액입니다. 정비 예비비는 신차 연 20만원(소모품·보험료 제외)으로 잡았습니다. 수입차는 부품·정비 단가가 높아 이 금액의 1.6배로 계산했습니다.
     </div>
   </div>
 
@@ -696,6 +701,10 @@
         const y = Math.round(Number(localStorage.getItem("pc_years")));
         return (y >= 1 && y <= 10) ? y : 5;
       })(),
+      sort: (() => {
+        const v = localStorage.getItem("pc_sort");
+        return ["total", "maint", "monthly", "init"].includes(v) ? v : "total";
+      })(),
       search: "",
       openId: null
     };
@@ -908,6 +917,17 @@
         localStorage.setItem("pc_origin", id);
         render();
       });
+      const SORTS = [
+        { id: "total", label: "총비용순 (초기+유지비)" },
+        { id: "maint", label: `${years}년 유지비순` },
+        { id: "monthly", label: "월 유지비순" },
+        { id: "init", label: "초기비용순" }
+      ];
+      renderChips("sort-chips", SORTS, state.sort, id => {
+        state.sort = id;
+        localStorage.setItem("pc_sort", id);
+        render();
+      });
 
       const BRAND_ALIASES = {
         "현대": "hyundai", "기아": "kia", "제네시스": "genesis", "kgm": "쌍용 ssangyong", "kg모빌리티": "kgm 쌍용 ssangyong", "르노": "renault 삼성", "쉐보레": "chevrolet 쉐비",
@@ -950,10 +970,20 @@
           const maintTotal = Math.round((taxN + fuelN + maintN) * 10) / 10;
           const monthlyMaint = Math.round((maintTotal / (years * 12)) * 10) / 10;
           const initCost = c.price + acqTax;
+          const totalCost = Math.round((initCost + maintTotal) * 10) / 10;
           const chargerPenalty = (state.charger === "no" && c.fuel === "전기") ? 1 : 0;
-          return { ...c, acqTax, taxN, fuelN, maintN, maintTotal, monthlyMaint, initCost, chargerPenalty };
+          return { ...c, acqTax, taxN, fuelN, maintN, maintTotal, monthlyMaint, initCost, totalCost, chargerPenalty };
         })
-        .sort((a, b) => (a.chargerPenalty - b.chargerPenalty) || (a.maintTotal - b.maintTotal) || (a.price - b.price));
+        .sort((a, b) => {
+          const key = state.sort === "maint" ? "maintTotal"
+            : state.sort === "monthly" ? "monthlyMaint"
+            : state.sort === "init" ? "initCost"
+            : "totalCost";
+          return (a.chargerPenalty - b.chargerPenalty)
+            || (a[key] - b[key])
+            || (a.totalCost - b.totalCost)
+            || (a.price - b.price);
+        });
 
       const bestEl = document.getElementById("best-card");
       const listEl = document.getElementById("car-list");
@@ -968,11 +998,28 @@
         return;
       }
 
+      const sortInfo = {
+        total: { label: "총비용", tag: "총비용" },
+        maint: { label: "유지비", tag: `${years}년 유지비` },
+        monthly: { label: "월 유지비", tag: "월 유지비" },
+        init: { label: "초기비용", tag: "초기비용" }
+      }[state.sort] || { label: "총비용", tag: "총비용" };
+
       const best = list[0];
+      let bestNum = "";
+      if (state.sort === "total") {
+        bestNum = `${best.totalCost.toLocaleString()}<span>만 원 (${years}년 총비용 · 초기 ${best.initCost.toLocaleString()}만 + 유지비 ${best.maintTotal.toLocaleString()}만)</span>`;
+      } else if (state.sort === "maint") {
+        bestNum = `${best.maintTotal.toLocaleString()}<span>만 원 (${years}년 유지비 · 월 약 ${best.monthlyMaint.toFixed(1)}만 · 총비용 ${best.totalCost.toLocaleString()}만)</span>`;
+      } else if (state.sort === "monthly") {
+        bestNum = `월 ${best.monthlyMaint.toFixed(1)}<span>만 원 (${years}년 유지비 ${best.maintTotal.toLocaleString()}만 · 총비용 ${best.totalCost.toLocaleString()}만)</span>`;
+      } else {
+        bestNum = `${best.initCost.toLocaleString()}<span>만 원 (초기비용 · ${years}년 유지비 ${best.maintTotal.toLocaleString()}만 · 총비용 ${best.totalCost.toLocaleString()}만)</span>`;
+      }
       bestEl.innerHTML = `
-        <div class="summary-kicker">현재 조건 1위 추천 · ${years}년 유지비 기준</div>
+        <div class="summary-kicker">현재 조건 1위 추천 · ${years}년 ${sortInfo.label} 기준</div>
         <div class="summary-title-row">${getBrandLogo(best.name)}<div class="summary-title">${best.name}</div></div>
-        <div class="summary-num">${best.maintTotal.toLocaleString()}<span>만 원 (${years}년 유지비 · 월 약 ${best.monthlyMaint.toFixed(1)}만 원 · 초기비용 ${best.initCost.toLocaleString()}만)</span></div>
+        <div class="summary-num">${bestNum}</div>
         <div class="summary-sub">${best.note}</div>
       `;
 
@@ -985,7 +1032,7 @@
         };
 
         const tags = [];
-        if (idx === 0) tags.push(`<span class="tag good">유지비 1위</span>`);
+        if (idx === 0) tags.push(`<span class="tag good">${sortInfo.tag} 1위</span>`);
         if (car.used) tags.push(`<span class="tag ev">중고 ${car.year}년식</span>`);
         if (car.lightCar) tags.push(`<span class="tag good">경차 혜택</span>`);
         if (car.fuel === "전기") {
@@ -1001,6 +1048,11 @@
           tags.push(`<span class="tag ev">LPG ${car.eff}km/L</span>`);
         }
 
+        const carMain = state.sort === "total" ? `총 ${car.totalCost.toLocaleString()}만 원`
+          : state.sort === "maint" ? `유지비 ${car.maintTotal.toLocaleString()}만 원`
+          : state.sort === "monthly" ? `월 ${car.monthlyMaint.toFixed(1)}만 원`
+          : `초기 ${car.initCost.toLocaleString()}만 원`;
+
         card.innerHTML = `
           <div class="car-top">
             <div class="car-left">
@@ -1012,9 +1064,9 @@
               </div>
             </div>
             <div class="car-price-col">
-              <div class="car-tco">${car.maintTotal.toLocaleString()}만 원</div>
-              <div class="car-tco-label">${years}년 유지비 · 월 ${car.monthlyMaint.toFixed(1)}만</div>
-              <div class="car-tco-label">차값 ${car.price.toLocaleString()}만 · 초기비용 ${car.initCost.toLocaleString()}만</div>
+              <div class="car-tco">${carMain}</div>
+              <div class="car-tco-label">${years}년 유지비 ${car.maintTotal.toLocaleString()}만 · 월 ${car.monthlyMaint.toFixed(1)}만</div>
+              <div class="car-tco-label">차값 ${car.price.toLocaleString()}만 · 초기 ${car.initCost.toLocaleString()}만 · 총 ${car.totalCost.toLocaleString()}만</div>
             </div>
           </div>
           <div class="tags">${tags.join("")}</div>
@@ -1026,7 +1078,8 @@
             <div class="detail-row"><span>${years}년 연료/충전비</span><span>${car.fuelN.toLocaleString()}만 원</span></div>
             <div class="detail-row"><span>${years}년 정비·소모품 예비</span><span>${car.maintN.toLocaleString()}만 원</span></div>
             <div class="detail-row"><span>한 달 평균 유지비 (세금·유류·정비)</span><span>약 ${car.monthlyMaint.toFixed(1)}만 원</span></div>
-            <div class="detail-row total"><span>${years}년 총유지비 (세금·유류·정비)</span><span>${car.maintTotal.toLocaleString()}만 원</span></div>
+            <div class="detail-row"><span>${years}년 총유지비 (세금·유류·정비)</span><span>${car.maintTotal.toLocaleString()}만 원</span></div>
+            <div class="detail-row total"><span>${years}년 총 소요비용 (초기비용+유지비)</span><span>${car.totalCost.toLocaleString()}만 원</span></div>
             <div class="detail-note">${car.note}</div>
             <div class="photo-links">
               <a class="photo-link" href="https://search.naver.com/search.naver?where=image&query=${encodeURIComponent(car.name + (car.year ? ' ' + car.year : ''))}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">🔍 네이버 디자인·사진</a>
