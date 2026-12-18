@@ -339,8 +339,8 @@
     }
     .detail-row span:first-child { color: var(--quiet); }
     .detail-row span:last-child { font-weight: 600; }
-    .detail-row:nth-last-of-type(1) { background: var(--green-bg); }
-    .detail-row:nth-last-of-type(1) span { color: var(--green); font-weight: 700; }
+    .detail-row.total { background: var(--green-bg); }
+    .detail-row.total span { color: var(--green); font-weight: 700; }
     .detail-note {
       font-size: 12px;
       color: var(--quiet);
@@ -389,7 +389,7 @@
   <div class="wrap">
     <div class="header">
       <h1>프리미엄차 가성비 추천기</h1>
-      <p>5,000만 원이 넘는 국산·수입차를 5년 세금·기름값/전기료·정비비·잔존가치까지 뺀 진짜 실질비용으로 비교해 보세요.</p>
+      <p>차값만 보지 말고, 원하는 보유기간 동안 드는 세금·기름값/전기료·정비비와 초기비용을 한눈에 비교해 보세요. 5,000만 원이 넘는 국산·수입차만 담았어요.</p>
       <button type="button" class="theme-toggle" id="theme-btn">밝게 보기</button>
     </div>
 
@@ -404,6 +404,11 @@
       <div class="filter-group">
         <div class="filter-label"><span>차값 예산 (시작가 기준)</span></div>
         <div class="chips" id="budget-chips"></div>
+      </div>
+
+      <div class="filter-group">
+        <div class="filter-label"><span>보유기간</span></div>
+        <div class="chips" id="years-chips"></div>
       </div>
 
       <div class="filter-group">
@@ -441,9 +446,9 @@
 
     <div class="foot">
       신차 가격은 2026년 12월 제조사 공식 가격표 기준(개별소비세 감면 반영, 배송비·보험료·할부이자·전기차·수소차 보조금·딜러 할인 제외)이며, 차값 5,000만 원 초과 모델만 담았어요. 5,000만 원 이하 차량은 '첫차·출퇴근 가성비 추천기'에서 비교하세요.<br>
-      연료비 계산 기준: 휘발유 1,650원/L · 경유 1,480원/L · 전기차 충전 320원/kWh · 수소 10,369원/kg, 5년 보유 기준. 자동차세는 차령 감면(3년차부터 매년 5%, 최대 50%) 적용.<br>
+      연료비 계산 기준: 휘발유 1,650원/L · 경유 1,480원/L · 전기차 충전 320원/kWh · 수소 10,369원/kg. 자동차세는 차령 감면(3년차부터 매년 5%, 최대 50%) 적용.<br>
       연간 주행거리는 고른 구간의 왕복 중간값 × 주 5일(연 250일)에 여가·용무 주행 60%를 더한 값입니다.<br>
-      5년 뒤 잔존가치는 차령별 감가율로 계산한 추정치이고, 정비 예비비는 신차 100만원(소모품·보험료 제외)으로 잡았습니다. 수입차는 부품·정비 단가가 높아 이 금액의 1.6배로 계산했습니다.
+      유지비는 선택한 보유기간(1~10년) 동안의 자동차세·연료/충전비·정비 예비비 합계이고, 초기비용은 차값과 취득세를 더한 금액입니다. 정비 예비비는 신차 연 20만원(소모품·보험료 제외)으로 잡았습니다. 수입차는 부품·정비 단가가 높아 이 금액의 1.6배로 계산했습니다.
     </div>
   </div>
 
@@ -677,6 +682,8 @@
       { id: "수입", label: "수입" }
     ];
 
+    const YEARS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(y => ({ id: y, label: y + "년" }));
+
     const state = {
       budget: localStorage.getItem("pc_budget") || "all",
       commute: localStorage.getItem("pc_commute") || "r3",
@@ -685,6 +692,10 @@
       condition: localStorage.getItem("pc_condition") || "new",
       fuel: localStorage.getItem("pc_fuel") || "all",
       origin: localStorage.getItem("pc_origin") || "all",
+      years: (() => {
+        const y = Math.round(Number(localStorage.getItem("pc_years")));
+        return (y >= 1 && y <= 10) ? y : 5;
+      })(),
       search: "",
       openId: null
     };
@@ -716,8 +727,8 @@
       return Math.round((won * (1 - cut / 100) / 10000) * 10) / 10;
     }
 
-    function calc5YrFuel(car, annualKm) {
-      const totalKm = annualKm * 5;
+    function calcFuelForYears(car, annualKm, years) {
+      const totalKm = annualKm * years;
       if (car.fuel === "전기") {
         const kwh = totalKm / car.eff;
         return Math.round((kwh * 320) / 10000);
@@ -731,10 +742,14 @@
       return Math.round((liters * unitPrice) / 10000);
     }
 
-    function calcResidual(car) {
-      // 5년 더 타고 난 뒤(차령 age+5) 추정 잔존가치
-      const rate = Math.max(0.18, 0.75 - 0.05 * ((car.age || 0) + 5));
-      return Math.round(car.price * rate);
+    function calcCarTaxForYears(car, years) {
+      // 보유 1년차부터 years년차까지 매년의 자동차세 합계 (차령 감면은 해마다 age + y - 1 기준)
+      const baseAge = car.age || 0;
+      let total = 0;
+      for (let y = 1; y <= years; y++) {
+        total += calcAnnualCarTax({ ...car, age: baseAge + y - 1 });
+      }
+      return Math.round(total * 10) / 10;
     }
 
     function renderChips(containerId, items, activeId, onPick) {
@@ -849,12 +864,18 @@
     function render() {
       const budgetObj = BUDGETS.find(b => b.id === state.budget) || BUDGETS[0];
       const commuteObj = COMMUTES.find(c => c.id === state.commute) || COMMUTES[1];
+      const years = state.years;
 
       document.getElementById("annual-km-label").textContent = `연 ${commuteObj.annualKm.toLocaleString()}km 기준`;
 
       renderChips("budget-chips", BUDGETS, state.budget, id => {
         state.budget = id;
         localStorage.setItem("pc_budget", id);
+        render();
+      });
+      renderChips("years-chips", YEARS, state.years, id => {
+        state.years = id;
+        localStorage.setItem("pc_years", String(id));
         render();
       });
       renderChips("commute-chips", COMMUTES, state.commute, id => {
@@ -889,7 +910,7 @@
       });
 
       const BRAND_ALIASES = {
-        "현대": "hyundai", "기아": "kia", "제네시스": "genesis", "kgm": "쌍용 ssangyong", "르노": "renault 삼성", "쉐보레": "chevrolet 쉐비",
+        "현대": "hyundai", "기아": "kia", "제네시스": "genesis", "kgm": "쌍용 ssangyong", "kg모빌리티": "kgm 쌍용 ssangyong", "르노": "renault 삼성", "쉐보레": "chevrolet 쉐비",
         "메르세데스": "벤츠 benz mercedes", "벤츠": "메르세데스 benz mercedes", "bmw": "비엠 비엠더블유", "아우디": "audi", "폭스바겐": "vw volkswagen 폭바",
         "포르쉐": "porsche", "미니": "mini", "볼보": "volvo", "폴스타": "polestar", "렉서스": "lexus", "토요타": "도요타 toyota",
         "혼다": "honda", "테슬라": "tesla", "byd": "비와이디", "포드": "ford", "링컨": "lincoln", "지프": "jeep",
@@ -922,17 +943,17 @@
       )
         .map(c => {
           const acqTax = calcAcqTax(c);
-          const tax5 = Math.round(calcAnnualCarTax(c) * 5);
-          const fuel5 = calc5YrFuel(c, commuteObj.annualKm);
-          const maintBase = c.used ? ((c.age || 0) >= 10 ? 400 : 250) : 100;
-          const maint5 = Math.round(maintBase * (c.origin === "수입" ? 1.6 : 1));
-          const residual = calcResidual(c);
-          const net = c.price + acqTax + tax5 + fuel5 + maint5 - residual;
-          const monthlyMaint = Math.round(((tax5 + fuel5 + maint5) / 60) * 10) / 10;
+          const taxN = calcCarTaxForYears(c, years);
+          const fuelN = calcFuelForYears(c, commuteObj.annualKm, years);
+          const maintBase5 = c.used ? ((c.age || 0) >= 10 ? 400 : 250) : 100;
+          const maintN = Math.round(maintBase5 * (years / 5) * (c.origin === "수입" ? 1.6 : 1));
+          const maintTotal = Math.round((taxN + fuelN + maintN) * 10) / 10;
+          const monthlyMaint = Math.round((maintTotal / (years * 12)) * 10) / 10;
+          const initCost = c.price + acqTax;
           const chargerPenalty = (state.charger === "no" && c.fuel === "전기") ? 1 : 0;
-          return { ...c, acqTax, tax5, fuel5, maint5, residual, net, monthlyMaint, chargerPenalty };
+          return { ...c, acqTax, taxN, fuelN, maintN, maintTotal, monthlyMaint, initCost, chargerPenalty };
         })
-        .sort((a, b) => (a.chargerPenalty - b.chargerPenalty) || (a.net - b.net));
+        .sort((a, b) => (a.chargerPenalty - b.chargerPenalty) || (a.maintTotal - b.maintTotal) || (a.price - b.price));
 
       const bestEl = document.getElementById("best-card");
       const listEl = document.getElementById("car-list");
@@ -949,9 +970,9 @@
 
       const best = list[0];
       bestEl.innerHTML = `
-        <div class="summary-kicker">현재 조건 1위 추천 · 5년 실질비용(잔존가치 반영) 기준</div>
+        <div class="summary-kicker">현재 조건 1위 추천 · ${years}년 유지비 기준</div>
         <div class="summary-title-row">${getBrandLogo(best.name)}<div class="summary-title">${best.name}</div></div>
-        <div class="summary-num">${best.net.toLocaleString()}<span>만 원 (5년 순지출 · 월 유지비 약 ${best.monthlyMaint.toFixed(1)}만 원)</span></div>
+        <div class="summary-num">${best.maintTotal.toLocaleString()}<span>만 원 (${years}년 유지비 · 월 약 ${best.monthlyMaint.toFixed(1)}만 원 · 초기비용 ${best.initCost.toLocaleString()}만)</span></div>
         <div class="summary-sub">${best.note}</div>
       `;
 
@@ -964,7 +985,7 @@
         };
 
         const tags = [];
-        if (idx === 0) tags.push(`<span class="tag good">실질비용 1위</span>`);
+        if (idx === 0) tags.push(`<span class="tag good">유지비 1위</span>`);
         if (car.used) tags.push(`<span class="tag ev">중고 ${car.year}년식</span>`);
         if (car.lightCar) tags.push(`<span class="tag good">경차 혜택</span>`);
         if (car.fuel === "전기") {
@@ -991,22 +1012,21 @@
               </div>
             </div>
             <div class="car-price-col">
-              <div class="car-tco">${car.net.toLocaleString()}만 원</div>
-              <div class="car-tco-label">${car.used ? "중고" : "차값"} ${car.price.toLocaleString()}만 · 월 유지 ${car.monthlyMaint.toFixed(1)}만</div>
-              <div class="car-tco-label">초기비용(취득세 포함) ${(car.price + car.acqTax).toLocaleString()}만</div>
+              <div class="car-tco">${car.maintTotal.toLocaleString()}만 원</div>
+              <div class="car-tco-label">${years}년 유지비 · 월 ${car.monthlyMaint.toFixed(1)}만</div>
+              <div class="car-tco-label">차값 ${car.price.toLocaleString()}만 · 초기비용 ${car.initCost.toLocaleString()}만</div>
             </div>
           </div>
           <div class="tags">${tags.join("")}</div>
           <div class="detail">
             <div class="detail-row"><span>${car.used ? "중고 구입가" : "차량 시작가"}</span><span>${car.price.toLocaleString()}만 원</span></div>
             <div class="detail-row"><span>예상 취득세</span><span>${car.acqTax.toLocaleString()}만 원</span></div>
-            <div class="detail-row"><span>초기비용 (차값+취득세)</span><span>${(car.price + car.acqTax).toLocaleString()}만 원</span></div>
-            <div class="detail-row"><span>5년 자동차세</span><span>${car.tax5.toLocaleString()}만 원</span></div>
-            <div class="detail-row"><span>5년 연료/충전비</span><span>${car.fuel5.toLocaleString()}만 원</span></div>
-            <div class="detail-row"><span>5년 정비·소모품 예비</span><span>${car.maint5.toLocaleString()}만 원</span></div>
+            <div class="detail-row"><span>초기비용 (차값+취득세)</span><span>${car.initCost.toLocaleString()}만 원</span></div>
+            <div class="detail-row"><span>${years}년 자동차세</span><span>${car.taxN.toLocaleString()}만 원</span></div>
+            <div class="detail-row"><span>${years}년 연료/충전비</span><span>${car.fuelN.toLocaleString()}만 원</span></div>
+            <div class="detail-row"><span>${years}년 정비·소모품 예비</span><span>${car.maintN.toLocaleString()}만 원</span></div>
             <div class="detail-row"><span>한 달 평균 유지비 (세금·유류·정비)</span><span>약 ${car.monthlyMaint.toFixed(1)}만 원</span></div>
-            <div class="detail-row"><span>5년 뒤 예상 잔존가치</span><span>-${car.residual.toLocaleString()}만 원</span></div>
-            <div class="detail-row"><span>5년 실질비용</span><span>${car.net.toLocaleString()}만 원</span></div>
+            <div class="detail-row total"><span>${years}년 총유지비 (세금·유류·정비)</span><span>${car.maintTotal.toLocaleString()}만 원</span></div>
             <div class="detail-note">${car.note}</div>
             <div class="photo-links">
               <a class="photo-link" href="https://search.naver.com/search.naver?where=image&query=${encodeURIComponent(car.name + (car.year ? ' ' + car.year : ''))}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">🔍 네이버 디자인·사진</a>
