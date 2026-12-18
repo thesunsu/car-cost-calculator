@@ -1,0 +1,1032 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>프리미엄차 가성비 추천기</title>
+  <style>
+    :root, :root[data-theme="light"] {
+      --ground: #F5F3EE;
+      --card: #FFFFFF;
+      --fill: #ECE8DF;
+      --text: #161820;
+      --quiet: #63625C;
+      --faint: #9B988F;
+      --key: #1B2A4A;
+      --on-key: #F8F3E8;
+      --gold: #9A742B;
+      --green: #186E58;
+      --green-bg: rgb(24 110 88 / .10);
+      --amber: #9E6312;
+      --amber-bg: rgb(158 99 18 / .12);
+      --blue: #234678;
+      --blue-bg: rgb(35 70 120 / .09);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --ground: #0D0E12;
+        --card: #161820;
+        --fill: rgb(255 255 255 / .07);
+        --text: #F4F1EA;
+        --quiet: #ABA79E;
+        --faint: #77746C;
+        --key: #D4B06A;
+        --on-key: #14151A;
+        --gold: #D4B06A;
+        --green: #69CFAF;
+        --green-bg: rgb(105 207 175 / .14);
+        --amber: #E9B15A;
+        --amber-bg: rgb(233 177 90 / .14);
+        --blue: #8FAEDB;
+        --blue-bg: rgb(143 174 219 / .14);
+      }
+    }
+    :root[data-theme="dark"] {
+      --ground: #0D0E12;
+      --card: #161820;
+      --fill: rgb(255 255 255 / .07);
+      --text: #F4F1EA;
+      --quiet: #ABA79E;
+      --faint: #77746C;
+      --key: #D4B06A;
+      --on-key: #14151A;
+      --gold: #D4B06A;
+      --green: #69CFAF;
+      --green-bg: rgb(105 207 175 / .14);
+      --amber: #E9B15A;
+      --amber-bg: rgb(233 177 90 / .14);
+      --blue: #8FAEDB;
+      --blue-bg: rgb(143 174 219 / .14);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--ground);
+      color: var(--text);
+      font-family: Pretendard, system-ui, -apple-system, sans-serif;
+      font-variant-numeric: tabular-nums;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      -webkit-tap-highlight-color: transparent;
+      padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+    }
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+    }
+    .header {
+      padding: 6px 4px 2px;
+    }
+    .header h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+      color: var(--key);
+    }
+    .header p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--quiet);
+      line-height: 1.45;
+    }
+    .theme-toggle {
+      margin-top: 12px;
+      background: var(--fill);
+      color: var(--quiet);
+      font-size: 12px;
+      font-weight: 600;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 0;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .theme-toggle:active { transform: scale(.97); }
+    .cross-link {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 8px 16px;
+      border-radius: 16px;
+      background: var(--blue-bg);
+      color: var(--blue);
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.4;
+      text-align: center;
+      text-decoration: none;
+    }
+    .cross-link:active { transform: scale(.985); }
+    .card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 18px;
+    }
+    .filter-group + .filter-group {
+      margin-top: 16px;
+    }
+    .filter-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--quiet);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .search-input {
+      width: 100%;
+      min-height: 46px;
+      padding: 0 14px;
+      border: 1.5px solid transparent;
+      border-radius: 14px;
+      background: var(--fill);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .search-input::placeholder { color: var(--faint); }
+    .search-input:focus { border-color: var(--key); }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chip {
+      appearance: none;
+      border: 0;
+      background: var(--fill);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 0 14px;
+      min-height: 44px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 120ms ease-out, opacity 120ms ease-out, background 150ms ease-out;
+    }
+    .chip:active { transform: scale(.97); }
+    .chip.active {
+      background: var(--key);
+      color: var(--on-key);
+      font-weight: 600;
+    }
+    .summary-card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 18px;
+      display: grid;
+      gap: 6px;
+      box-shadow: inset 0 0 0 1.5px var(--gold);
+    }
+    .summary-kicker {
+      font-size: 12px;
+      color: var(--quiet);
+    }
+    .summary-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .summary-num {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--gold);
+    }
+    .summary-num span {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--quiet);
+      margin-left: 3px;
+    }
+    .summary-sub {
+      font-size: 13px;
+      color: var(--quiet);
+      line-height: 1.45;
+    }
+    .list {
+      display: grid;
+      gap: 10px;
+    }
+    .car-card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 16px 18px;
+      cursor: pointer;
+      transition: transform 120ms ease-out;
+    }
+    .car-card:active { transform: scale(.985); }
+    .car-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .car-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: #FFFFFF;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .brand-logo svg {
+      width: 24px;
+      height: 24px;
+      display: block;
+    }
+    .summary-title-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .summary-title-row .brand-logo {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      margin-top: 0;
+    }
+    .summary-title-row .brand-logo svg {
+      width: 20px;
+      height: 20px;
+    }
+    .car-rank {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--quiet);
+      margin-bottom: 3px;
+    }
+    .car-name {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .car-meta {
+      font-size: 13px;
+      color: var(--quiet);
+      margin-top: 3px;
+    }
+    .car-price-col {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .car-tco {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .car-tco-label {
+      font-size: 12px;
+      color: var(--quiet);
+      margin-top: 2px;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .tag {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--fill);
+      color: var(--quiet);
+    }
+    .tag.good { background: var(--green-bg); color: var(--green); }
+    .tag.warn { background: var(--amber-bg); color: var(--amber); }
+    .tag.ev { background: var(--blue-bg); color: var(--blue); }
+    .detail {
+      margin-top: 14px;
+      padding-top: 12px;
+      display: none;
+      gap: 8px;
+    }
+    .car-card.open .detail {
+      display: grid;
+    }
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      padding: 6px 10px;
+      background: var(--fill);
+      border-radius: 10px;
+    }
+    .detail-row span:first-child { color: var(--quiet); }
+    .detail-row span:last-child { font-weight: 600; }
+    .detail-row:nth-last-of-type(1) { background: var(--green-bg); }
+    .detail-row:nth-last-of-type(1) span { color: var(--green); font-weight: 700; }
+    .detail-note {
+      font-size: 12px;
+      color: var(--quiet);
+      line-height: 1.45;
+      padding: 2px 2px 0;
+    }
+    .photo-links {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .photo-link {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: var(--fill);
+      color: var(--key);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      text-align: center;
+      transition: transform 120ms ease-out;
+    }
+    .photo-link:active { transform: scale(.97); }
+    .empty {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 28px 18px;
+      text-align: center;
+      color: var(--quiet);
+      font-size: 14px;
+    }
+    .foot {
+      padding: 4px 6px 0;
+      font-size: 12px;
+      color: var(--faint);
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <h1>프리미엄차 가성비 추천기</h1>
+      <p>5,000만 원이 넘는 국산·수입차를 5년 세금·기름값/전기료·정비비·잔존가치까지 뺀 진짜 실질비용으로 비교해 보세요.</p>
+      <button type="button" class="theme-toggle" id="theme-btn">밝게 보기</button>
+    </div>
+
+    <a class="cross-link" href="index.html">5,000만 원 이하 차량은 👉 첫차·출퇴근 가성비 추천기에서 비교하기</a>
+
+    <div class="card">
+      <div class="filter-group">
+        <div class="filter-label"><span>차종·브랜드 검색</span></div>
+        <input type="search" id="search-input" class="search-input" placeholder="차종·브랜드 검색 (예: 싼타페, 벤츠, EV)" autocomplete="off" />
+      </div>
+
+      <div class="filter-group">
+        <div class="filter-label"><span>차값 예산 (시작가 기준)</span></div>
+        <div class="chips" id="budget-chips"></div>
+      </div>
+
+      <div class="filter-group">
+        <div class="filter-label">
+          <span>하루 왕복 출퇴근 거리</span>
+          <span id="annual-km-label">연 10,000km 기준</span>
+        </div>
+        <div class="chips" id="commute-chips"></div>
+      </div>
+
+      <div class="filter-group">
+        <div class="filter-label"><span>집·회사 전기차 충전기</span></div>
+        <div class="chips" id="charger-chips"></div>
+      </div>
+
+      <div class="filter-group">
+        <div class="filter-label"><span>연료 방식</span></div>
+        <div class="chips" id="fuel-chips"></div>
+      </div>
+
+      <div class="filter-group">
+        <div class="filter-label"><span>국산 / 수입</span></div>
+        <div class="chips" id="origin-chips"></div>
+      </div>
+
+      <div class="filter-group">
+        <div class="filter-label"><span>선호 차종</span></div>
+        <div class="chips" id="type-chips"></div>
+      </div>
+    </div>
+
+    <div class="summary-card" id="best-card"></div>
+
+    <div class="list" id="car-list"></div>
+
+    <div class="foot">
+      신차 가격은 2026년 12월 제조사 공식 가격표 기준(개별소비세 감면 반영, 배송비·보험료·할부이자·전기차·수소차 보조금·딜러 할인 제외)이며, 차값 5,000만 원 초과 모델만 담았어요. 5,000만 원 이하 차량은 '첫차·출퇴근 가성비 추천기'에서 비교하세요.<br>
+      연료비 계산 기준: 휘발유 1,650원/L · 경유 1,480원/L · 전기차 충전 320원/kWh · 수소 10,369원/kg, 5년 보유 기준. 자동차세는 차령 감면(3년차부터 매년 5%, 최대 50%) 적용.<br>
+      연간 주행거리는 고른 구간의 왕복 중간값 × 주 5일(연 250일)에 여가·용무 주행 60%를 더한 값입니다.<br>
+      5년 뒤 잔존가치는 차령별 감가율로 계산한 추정치이고, 정비 예비비는 신차 100만원(소모품·보험료 제외)으로 잡았습니다. 수입차는 부품·정비 단가가 높아 이 금액의 1.6배로 계산했습니다.
+    </div>
+  </div>
+
+  <script>
+
+    const CARS = [
+      {"id": "gv70", "name": "제네시스 GV70 2.5 터보", "trim": "2WD (2027)", "type": "SUV", "fuel": "가솔린", "price": 5473, "cc": 2497, "eff": 9.8, "unit": "km/L", "lightCar": false, "note": "5,400만원대 프리미엄 중형 SUV. 승차감과 실내 마감은 뛰어나지만 연비가 9.8km/L로 낮아요."},
+      {"id": "g80", "name": "제네시스 G80 2.5 터보", "trim": "2WD (2026)", "type": "세단", "fuel": "가솔린", "price": 6063, "cc": 2497, "eff": 10.5, "unit": "km/L", "lightCar": false, "note": "6,000만원대 국산 준대형 럭셔리 세단. BMW 520i보다 1,100만원 싸고 잔존가치 방어가 좋아요."},
+      {"id": "tesla_m3_lr", "name": "테슬라 모델 3 롱레인지", "trim": "프리미엄 롱레인지 RWD (26년식)", "type": "세단", "fuel": "전기", "price": 5999, "cc": 0, "eff": 5.4, "unit": "km/kWh", "lightCar": false, "range": 538, "origin": "수입", "note": "538km 주행거리를 내는 장거리형 모델 3. 예산 필터 '전체'에서 보이며, 5,000만원 이상이라 보조금 감액 구간이에요."},
+      {"id": "volvo_xc40", "name": "볼보 XC40 B4 AWD", "trim": "플러스 브라이트 (26년식)", "type": "SUV", "fuel": "가솔린", "price": 5230, "cc": 1969, "eff": 10.3, "unit": "km/L", "lightCar": false, "origin": "수입", "note": "5,200만원대 4륜구동 수입 소형 SUV. 기본 안전장비가 넉넉하지만 연비는 10.3km/L예요."},
+      {"id": "bmw_320i", "name": "BMW 320i", "trim": "기본 (26년식)", "type": "세단", "fuel": "가솔린", "price": 6080, "cc": 1998, "eff": 12.2, "unit": "km/L", "lightCar": false, "origin": "수입", "note": "6,000만원대 수입 스포츠 세단 정석. 주행감과 연비(12.2km/L)가 좋지만 제네시스 G70보다 비싸요."},
+      {"id": "audi_q4", "name": "아우디 Q4 e-tron 45", "trim": "기본 (26년식)", "type": "SUV", "fuel": "전기", "price": 6630, "cc": 0, "eff": 4.7, "unit": "km/kWh", "lightCar": false, "range": 406, "origin": "수입", "note": "6,600만원대 수입 전기 SUV. 승차감이 무난하고 주행거리 406km를 내요."},
+      {"id": "polestar4", "name": "폴스타 4", "trim": "롱레인지 싱글모터 (26년식)", "type": "SUV", "fuel": "전기", "price": 6690, "cc": 0, "eff": 4.6, "unit": "km/kWh", "lightCar": false, "range": 511, "origin": "수입", "note": "100kWh 배터리로 511km를 달리는 쿠페형 전기 SUV. 뒷좌석 공간이 넓어요."},
+      {"id": "lexus_es300h", "name": "렉서스 ES 300h", "trim": "럭셔리+ (26년식)", "type": "세단", "fuel": "하이브리드", "price": 6725, "cc": 2487, "eff": 17.2, "unit": "km/L", "lightCar": false, "origin": "수입", "note": "6,700만원대 수입 하이브리드 세단. 17.2km/L 고연비에 잔고장이 적어 장기 보유 시 가성비가 좋아요."},
+      {"id": "bmw_520i", "name": "BMW 520i", "trim": "기본 (26년식)", "type": "세단", "fuel": "가솔린", "price": 7200, "cc": 1998, "eff": 12.1, "unit": "km/L", "lightCar": false, "origin": "수입", "note": "수입차 판매 최상위권 중형 세단. 48V 마일드 하이브리드로 연비 12.1km/L를 내요."},
+      {"id": "benz_e200", "name": "벤츠 E 200", "trim": "아방가르드 (26년식)", "type": "세단", "fuel": "가솔린", "price": 7750, "cc": 1999, "eff": 12.3, "unit": "km/L", "lightCar": false, "origin": "수입", "note": "7,700만원대 대표 수입 중형 세단. 브랜드 가치와 중고 재판매 방어가 강점이에요."},
+      {"id": "palisade_hev", "name": "현대 팰리세이드 2.5 터보 하이브리드", "trim": "익스클루시브 7인승 (2027)", "type": "SUV", "fuel": "하이브리드", "price": 5077, "cc": 2497, "eff": 14.1, "unit": "km/L", "lightCar": false, "note": "팰리세이드 하이브리드. 2.5 터보 HEV로 14.1km/L, 가솔린보다 599만원 비싸 주행거리가 길수록 이득이에요."},
+      {"id": "staria_ev", "name": "현대 스타리아 일렉트릭", "trim": "투어러 11인승 스마트 (2026)", "type": "SUV", "fuel": "전기", "price": 5792, "cc": 0, "eff": 3.9, "unit": "km/kWh", "lightCar": false, "note": "11인승 전기 MPV. 84kWh 배터리로 371km를 가고 800V급 160kW 충전을 지원해요.", "range": 371},
+      {"id": "ioniq9", "name": "현대 아이오닉 9", "trim": "익스클루시브 7인승 2WD (2027)", "type": "SUV", "fuel": "전기", "price": 6759, "cc": 0, "eff": 4.3, "unit": "km/kWh", "lightCar": false, "note": "110.3kWh 배터리로 532km 주행하는 대형 전기 SUV. 800V 초급속·3열 실내 공간이 강점이에요.", "range": 532},
+      {"id": "nexo", "name": "현대 넥쏘", "trim": "모던 (2027)", "type": "SUV", "fuel": "수소", "price": 7647, "cc": 0, "eff": 107.6, "unit": "km/kg", "lightCar": false, "note": "수소전기차. 1회 충전 720km·충전 5분이지만 수소충전소가 전국 167곳뿐이라 거주지 인근 유무를 먼저 확인하세요.", "range": 720},
+      {"id": "ioniq5_n", "name": "현대 아이오닉 5 N", "trim": "기본 (2026)", "type": "SUV", "fuel": "전기", "price": 7879, "cc": 0, "eff": 3.4, "unit": "km/kWh", "lightCar": false, "note": "650마력 고성능 전기 SUV. 364km 주행거리·전비 3.4km/kWh로 트랙 성격이 강해요.", "range": 364},
+      {"id": "ioniq6_n", "name": "현대 아이오닉 6 N", "trim": "기본 (2026)", "type": "세단", "fuel": "전기", "price": 7990, "cc": 0, "eff": 4.0, "unit": "km/kWh", "lightCar": false, "note": "650마력 고성능 전기 세단. 401km 주행거리로 일상 겸용도 가능해요.", "range": 401},
+      {"id": "ev3_gt", "name": "기아 EV3 GT", "trim": "GT (2026)", "type": "SUV", "fuel": "전기", "price": 5375, "cc": 0, "eff": 4.5, "unit": "km/kWh", "lightCar": false, "note": "EV3 고성능 GT. 414km 주행거리·4.5km/kWh 전비로 일반 EV3와 성격이 달라요.", "range": 414},
+      {"id": "ev4_gt", "name": "기아 EV4 GT", "trim": "GT (2026)", "type": "세단", "fuel": "전기", "price": 5517, "cc": 0, "eff": 4.6, "unit": "km/kWh", "lightCar": false, "note": "EV4 고성능 GT. 431km 주행거리에 5,517만원이에요.", "range": 431},
+      {"id": "ev5_gt", "name": "기아 EV5 GT", "trim": "GT (2026)", "type": "SUV", "fuel": "전기", "price": 5684, "cc": 0, "eff": 4.3, "unit": "km/kWh", "lightCar": false, "note": "EV5 고성능 GT. 376km로 주행거리가 짧아 장거리용보다는 도심 성능차에 가까워요.", "range": 376},
+      {"id": "ev6_gt", "name": "기아 EV6 GT", "trim": "GT (2026)", "type": "SUV", "fuel": "전기", "price": 7321, "cc": 0, "eff": 4.0, "unit": "km/kWh", "lightCar": false, "note": "585마력 고성능 EV6. 800V 초급속 충전은 좋지만 주행거리는 361km뿐이에요.", "range": 361},
+      {"id": "ev9", "name": "기아 EV9", "trim": "라이트 스탠다드 2WD 7인승 (2026)", "type": "SUV", "fuel": "전기", "price": 6197, "cc": 0, "eff": 4.2, "unit": "km/kWh", "lightCar": false, "note": "대형 3열 전기 SUV. 6,197만원 시작에 374km, 롱레인지(6,642만원)면 501km를 가요.", "range": 374},
+      {"id": "ev9_gt", "name": "기아 EV9 GT", "trim": "GT (2026)", "type": "SUV", "fuel": "전기", "price": 8474, "cc": 0, "eff": 3.7, "unit": "km/kWh", "lightCar": false, "note": "501마력 고성능 EV9. 421km 주행거리로 3열 퍼포먼스 전기 SUV예요.", "range": 421},
+      {"id": "k9", "name": "기아 K9 3.8 가솔린", "trim": "플래티넘 (2026)", "type": "세단", "fuel": "가솔린", "price": 6034, "cc": 3778, "eff": 9.0, "unit": "km/L", "lightCar": false, "note": "기아 플래그십 대형 세단. 3.8 V6·9km/L·3,778cc 자동차세가 부담이지만 후석 공간과 정숙성이 뛰어나요."},
+      {"id": "k9_33t", "name": "기아 K9 3.3 터보", "trim": "마스터 (2026)", "type": "세단", "fuel": "가솔린", "price": 6688, "cc": 3342, "eff": 8.0, "unit": "km/L", "lightCar": false, "note": "K9 3.3 터보 370마력. 연비 8km/L로 낮아 도심 출퇴근보다는 장거리 승차감용이에요."},
+      {"id": "egv70", "name": "제네시스 일렉트리파이드 GV70", "trim": "기본 (2026)", "type": "SUV", "fuel": "전기", "price": 7580, "cc": 0, "eff": 4.5, "unit": "km/kWh", "lightCar": false, "note": "GV70 전동화 모델. 세제혜택 후 7,580만원, 423km 주행에 800V 초급속을 지원해요.", "range": 423},
+      {"id": "gv60", "name": "제네시스 GV60 스탠다드 2WD", "trim": "스탠다드 (2026)", "type": "SUV", "fuel": "전기", "price": 6490, "cc": 0, "eff": 5.1, "unit": "km/kWh", "lightCar": false, "note": "제네시스 전기 SUV 입문. 세제혜택 후 6,490만원이고 481km 주행에 전비 5.1km/kWh로 좋아요.", "range": 481},
+      {"id": "gv60_perf", "name": "제네시스 GV60 퍼포먼스 AWD", "trim": "퍼포먼스 (2026)", "type": "SUV", "fuel": "전기", "price": 7668, "cc": 0, "eff": 4.0, "unit": "km/kWh", "lightCar": false, "note": "490마력 GV60 퍼포먼스. 세제혜택은 빠지지만 3.9초 가속을 내요.", "range": 382},
+      {"id": "gv80", "name": "제네시스 GV80 2.5 터보 가솔린", "trim": "2WD (2027)", "type": "SUV", "fuel": "가솔린", "price": 6985, "cc": 2497, "eff": 9.3, "unit": "km/L", "lightCar": false, "note": "6,985만원부터 시작하는 제네시스 대형 SUV. 2.5 터보 2WD 기준 복합연비 9.3km/L예요."},
+      {"id": "gv80_hev", "name": "제네시스 GV80 하이브리드 2.5T", "trim": "2WD (2027)", "type": "SUV", "fuel": "하이브리드", "price": 7680, "cc": 2497, "eff": 12.0, "unit": "km/L", "lightCar": false, "note": "제네시스 첫 하이브리드. 2.5 터보 HEV로 12km/L, 1회 주유로 최대 912km를 가요."},
+      {"id": "gv80_coupe", "name": "제네시스 GV80 쿠페 2.5 터보", "trim": "AWD (2027)", "type": "SUV", "fuel": "가솔린", "price": 8270, "cc": 2497, "eff": 8.2, "unit": "km/L", "lightCar": false, "note": "GV80 쿠페 5인승. AWD 기본에 2.5 터보, 연비는 8.2km/L 수준이에요."},
+      {"id": "g90", "name": "제네시스 G90 3.5 터보 2WD", "trim": "기본 (2026)", "type": "세단", "fuel": "가솔린", "price": 9748, "cc": 3470, "eff": 9.3, "unit": "km/L", "lightCar": false, "note": "제네시스 플래그십 대형 세단. 3.5 터보 380마력에 9.3km/L, 후석 중심이면 롱휠베이스(1억6,769만원)예요."},
+      {"id": "eg80", "name": "제네시스 일렉트리파이드 G80", "trim": "기본 (2026)", "type": "세단", "fuel": "전기", "price": 8479, "cc": 0, "eff": 4.4, "unit": "km/kWh", "lightCar": false, "note": "G80 전동화 모델. 세제혜택 후 8,479만원에 475km 주행거리예요.", "range": 475},
+      {"id": "gv90", "name": "제네시스 GV90", "trim": "스탠다드 7인승 (2027)", "type": "SUV", "fuel": "전기", "price": 13950, "cc": 0, "eff": 3.4, "unit": "km/kWh", "lightCar": false, "note": "제네시스 최상위 전기 SUV. 123.5kWh 배터리로 500km, 세제혜택 후 1억3,950만원이에요.", "range": 500},
+      {"id": "gv90_neolun", "name": "제네시스 GV90 네오룬", "trim": "6인승 (2027)", "type": "SUV", "fuel": "전기", "price": 18990, "cc": 0, "eff": 3.2, "unit": "km/kWh", "lightCar": false, "note": "GV90 네오룬 6인승. 1억8,990만원에 460km 주행거리, 코치도어·스위블 시트가 특징이에요.", "range": 460},
+      {"id": "g70_33t", "name": "제네시스 G70 3.3 터보", "trim": "2WD (2026)", "type": "세단", "fuel": "가솔린", "price": 5045, "cc": 3342, "eff": 8.9, "unit": "km/L", "lightCar": false, "note": "370마력 G70 3.3 터보. 5,045만원으로 5,000만원을 살짝 넘고 연비는 8.9km/L예요."},
+      {"id": "g80_35t", "name": "제네시스 G80 3.5 터보", "trim": "2WD (2026)", "type": "세단", "fuel": "가솔린", "price": 6723, "cc": 3470, "eff": 8.2, "unit": "km/L", "lightCar": false, "note": "380마력 G80 3.5 터보. 2.5 터보보다 660만원 비싸고 연비는 8.2km/L예요."},
+      {"id": "gv80_35t", "name": "제네시스 GV80 3.5 터보", "trim": "AWD (2027)", "type": "SUV", "fuel": "가솔린", "price": 7905, "cc": 3470, "eff": 7.9, "unit": "km/L", "lightCar": false, "note": "GV80 3.5 터보 AWD. 380마력에 7.9km/L, 7,905만원이에요."},
+      {"id": "g90_48v", "name": "제네시스 G90 3.5 터보 48V", "trim": "2WD (2026)", "type": "세단", "fuel": "가솔린", "price": 10348, "cc": 3470, "eff": 9.1, "unit": "km/L", "lightCar": false, "note": "48V 일렉트릭 슈퍼차저 모델. 9.1km/L로 일반 3.5 터보보다 조금 좋고 가격은 600만원 높아요."},
+      {"id": "rexton_summit", "name": "KG모빌리티 렉스턴 써밋 4인승", "trim": "써밋 (2026)", "type": "SUV", "fuel": "디젤", "price": 6150, "cc": 2157, "eff": 11.4, "unit": "km/L", "lightCar": false, "note": "렉스턴을 4인승 리무진형으로 꾸민 커스터마이징 모델. 6,150만원이에요."},
+      {"id": "benz_cla", "name": "벤츠 CLA 220", "trim": "CLA 220 (27년식)", "type": "세단", "fuel": "하이브리드", "price": 5990, "cc": 1496, "eff": 16.2, "unit": "km/L", "lightCar": false, "note": "신형 CLA 220. 1.5L 48V 마일드 하이브리드로 16.2km/L, 5,990만원이에요.", "origin": "수입"},
+      {"id": "benz_cla250", "name": "벤츠 CLA 250 4MATIC", "trim": "AMG Line (26년식)", "type": "세단", "fuel": "하이브리드", "price": 6450, "cc": 1991, "eff": 12.0, "unit": "km/L", "lightCar": false, "note": "CLA 250 4MATIC. 2.0 터보 사륜구동으로 224마력, 12km/L 수준이에요.", "origin": "수입"},
+      {"id": "benz_c200", "name": "벤츠 C 200", "trim": "아방가르드 (26년식)", "type": "세단", "fuel": "가솔린", "price": 6510, "cc": 1999, "eff": 12.0, "unit": "km/L", "lightCar": false, "note": "6,510만원부터 시작하는 벤츠 C클래스. 2.0 터보 204마력에 12km/L, E클래스보다 1,240만원 저렴해요.", "origin": "수입"},
+      {"id": "benz_cle200", "name": "벤츠 CLE 200 쿠페", "trim": "AMG Line (26년식)", "type": "세단", "fuel": "가솔린", "price": 7670, "cc": 1999, "eff": 11.7, "unit": "km/L", "lightCar": false, "note": "C·E클래스 사이의 쿠페. 2도어 감성과 11.7km/L 연비를 함께 봐야 해요.", "origin": "수입"},
+      {"id": "benz_e220d", "name": "벤츠 E 220 d 4MATIC", "trim": "익스클루시브 (26년식)", "type": "세단", "fuel": "디젤", "price": 8720, "cc": 1993, "eff": 14.8, "unit": "km/L", "lightCar": false, "note": "E클래스 디젤 사륜구동. 14.8km/L로 장거리 고속에 강하고 E 200보다 970만원 비싸요.", "origin": "수입"},
+      {"id": "benz_e300", "name": "벤츠 E 300 4MATIC", "trim": "익스클루시브 (26년식)", "type": "세단", "fuel": "가솔린", "price": 9480, "cc": 1999, "eff": 11.2, "unit": "km/L", "lightCar": false, "note": "E 300 4MATIC 258마력. 11.2km/L 연비에 9,480만원이에요.", "origin": "수입"},
+      {"id": "benz_s350d", "name": "벤츠 S 350 d 4MATIC", "trim": "기본 (27년식)", "type": "세단", "fuel": "디젤", "price": 15400, "cc": 2989, "eff": 13.0, "unit": "km/L", "lightCar": false, "note": "S클래스 입문 모델. 3.0 디젤 13km/L로 대형 세단 중 연료비가 적은 편이에요.", "origin": "수입"},
+      {"id": "benz_s500", "name": "벤츠 S 500 4MATIC Long", "trim": "기본 (27년식)", "type": "세단", "fuel": "가솔린", "price": 22000, "cc": 2999, "eff": 8.6, "unit": "km/L", "lightCar": false, "note": "S클래스 롱휠베이스. 3.0 터보 8.6km/L, 후석 승차감 중심의 플래그십이에요.", "origin": "수입"},
+      {"id": "benz_gla", "name": "벤츠 GLA 250 4MATIC", "trim": "AMG Line (26년식)", "type": "SUV", "fuel": "가솔린", "price": 7000, "cc": 1991, "eff": 10.9, "unit": "km/L", "lightCar": false, "note": "7,000만원부터 시작하는 벤츠 소형 SUV. 2.0 터보 사륜구동에 10.9km/L예요.", "origin": "수입"},
+      {"id": "benz_glb200d", "name": "벤츠 GLB 200 d", "trim": "기본 (25년식)", "type": "SUV", "fuel": "디젤", "price": 6430, "cc": 1950, "eff": 13.7, "unit": "km/L", "lightCar": false, "note": "6,430만원 벤츠 7인승 옵션 SUV. 2.0 디젤 13.7km/L로 연료비가 낮아요.", "origin": "수입"},
+      {"id": "benz_glc220d", "name": "벤츠 GLC 220 d 4MATIC", "trim": "기본 (26년식)", "type": "SUV", "fuel": "디젤", "price": 8220, "cc": 1993, "eff": 14.5, "unit": "km/L", "lightCar": false, "note": "GLC 디젤 사륜구동. 14.5km/L로 GLC 라인업 중 연비가 가장 좋아요.", "origin": "수입"},
+      {"id": "benz_glc300", "name": "벤츠 GLC 300 4MATIC", "trim": "기본 (27년식)", "type": "SUV", "fuel": "가솔린", "price": 7700, "cc": 1999, "eff": 10.6, "unit": "km/L", "lightCar": false, "note": "7,700만원 GLC 300 4MATIC. 2.0 터보 258마력, 10.6km/L 수준이에요.", "origin": "수입"},
+      {"id": "benz_glc300_coupe", "name": "벤츠 GLC 300 4MATIC 쿠페", "trim": "아방가르드 (26년식)", "type": "SUV", "fuel": "가솔린", "price": 8660, "cc": 1999, "eff": 10.2, "unit": "km/L", "lightCar": false, "note": "GLC 쿠페. 같은 엔진의 일반 GLC보다 460만원 비싸고 연비는 조금 낮아요.", "origin": "수입"},
+      {"id": "benz_gle350", "name": "벤츠 GLE 350 4MATIC", "trim": "기본 (26년식)", "type": "SUV", "fuel": "가솔린", "price": 11800, "cc": 1999, "eff": 10.0, "unit": "km/L", "lightCar": false, "note": "1억1,800만원 GLE 입문 모델. 2.0 터보 258마력에 10km/L 수준이에요.", "origin": "수입"},
+      {"id": "benz_gle450", "name": "벤츠 GLE 450 4MATIC", "trim": "기본 (26년식)", "type": "SUV", "fuel": "가솔린", "price": 12900, "cc": 2999, "eff": 9.0, "unit": "km/L", "lightCar": false, "note": "GLE 450 4MATIC. 3.0 터보 381마력에 9km/L, 1억2,900만원이에요.", "origin": "수입"},
+      {"id": "benz_gls450", "name": "벤츠 GLS 450 4MATIC", "trim": "6인승 (27년식)", "type": "SUV", "fuel": "가솔린", "price": 15200, "cc": 2999, "eff": 7.9, "unit": "km/L", "lightCar": false, "note": "벤츠 대형 3열 SUV. 6인승이 7인승보다 310만원 싸고 복합연비 7.9km/L예요.", "origin": "수입"},
+      {"id": "benz_g450d", "name": "벤츠 G 450 d", "trim": "기본 (26년식)", "type": "SUV", "fuel": "디젤", "price": 19490, "cc": 2989, "eff": 9.6, "unit": "km/L", "lightCar": false, "note": "G클래스 디젤. 3.0 직렬6 디젤 9.6km/L로 G클래스 중 연료비가 가장 적어요.", "origin": "수입"},
+      {"id": "benz_v300d", "name": "벤츠 V 300 d 4MATIC", "trim": "익스클루시브 (27년식)", "type": "SUV", "fuel": "디젤", "price": 12400, "cc": 1993, "eff": 10.5, "unit": "km/L", "lightCar": false, "note": "벤츠 7인승 밴 V클래스. 2.0 디젤 사륜구동에 10.5km/L 수준이에요.", "origin": "수입"},
+      {"id": "benz_eqa250", "name": "벤츠 EQA 250", "trim": "프로그레시브 (26년식)", "type": "SUV", "fuel": "전기", "price": 7000, "cc": 0, "eff": 5.5, "unit": "km/kWh", "lightCar": false, "note": "7,000만원 벤츠 소형 전기 SUV. 367km 주행거리로 도심 출퇴근용에 적합해요.", "range": 367, "origin": "수입"},
+      {"id": "benz_eqb300", "name": "벤츠 EQB 300 4MATIC", "trim": "프로그레시브 (26년식)", "type": "SUV", "fuel": "전기", "price": 7880, "cc": 0, "eff": 4.9, "unit": "km/kWh", "lightCar": false, "note": "EQB 사륜구동 7인승 전기 SUV. 318km 주행거리로 실내는 넓지만 주행거리가 짧은 편이에요.", "range": 318, "origin": "수입"},
+      {"id": "benz_eqe350", "name": "벤츠 EQE 350+", "trim": "기본 (26년식)", "type": "세단", "fuel": "전기", "price": 11000, "cc": 0, "eff": 5.6, "unit": "km/kWh", "lightCar": false, "note": "E클래스급 전기 세단. 497km 주행거리에 정숙성이 뛰어나 장거리 출퇴근에 좋아요.", "range": 497, "origin": "수입"},
+      {"id": "benz_eqe_suv", "name": "벤츠 EQE 350+ SUV", "trim": "기본 (26년식)", "type": "SUV", "fuel": "전기", "price": 10600, "cc": 0, "eff": 5.0, "unit": "km/kWh", "lightCar": false, "note": "EQE SUV. 1억600만원으로 세단 EQE보다 400만원 싸고 475km 주행거리를 내요.", "range": 475, "origin": "수입"},
+      {"id": "benz_eqs_suv", "name": "벤츠 EQS 450 4MATIC SUV", "trim": "기본 (26년식)", "type": "SUV", "fuel": "전기", "price": 16600, "cc": 0, "eff": 4.5, "unit": "km/kWh", "lightCar": false, "note": "벤츠 최상위 전동화 SUV. 503km 주행거리와 최고급 실내가 강점이에요.", "range": 503, "origin": "수입"},
+      {"id": "benz_g580", "name": "벤츠 G 580 with EQ Technology", "trim": "기본 (26년식)", "type": "SUV", "fuel": "전기", "price": 21610, "cc": 0, "eff": 3.0, "unit": "km/kWh", "lightCar": false, "note": "전동화 G클래스. 4모터 사륜구동과 401km 주행거리, 2억1,610만원이에요.", "range": 401, "origin": "수입"},
+      {"id": "bmw_220gc", "name": "BMW 220 그란 쿠페", "trim": "M 스포츠 디자인 (26년식)", "type": "세단", "fuel": "가솔린", "price": 5110, "cc": 1998, "eff": 11.8, "unit": "km/L", "lightCar": false, "note": "5,110만원부터 시작하는 BMW 2시리즈 그란 쿠페. 2.0 터보에 11.8km/L 수준이에요.", "origin": "수입"},
+      {"id": "bmw_220at", "name": "BMW 220i 액티브 투어러", "trim": "럭셔리 (26년식)", "type": "세단", "fuel": "가솔린", "price": 5190, "cc": 1998, "eff": 11.9, "unit": "km/L", "lightCar": false, "note": "2시리즈 액티브 투어러. 5인승 높은 차체에 2.0 터보, 11.9km/L예요.", "origin": "수입"},
+      {"id": "bmw_320d", "name": "BMW 320d", "trim": "기본 (26년식)", "type": "세단", "fuel": "디젤", "price": 6350, "cc": 1995, "eff": 14.6, "unit": "km/L", "lightCar": false, "note": "3시리즈 디젤. 14.6km/L로 320i보다 연료비가 적고 장거리 고속에 강해요.", "origin": "수입"},
+      {"id": "bmw_420gc", "name": "BMW 420i 그란 쿠페", "trim": "M 스포츠 프로 (26년식)", "type": "세단", "fuel": "가솔린", "price": 6990, "cc": 1998, "eff": 11.8, "unit": "km/L", "lightCar": false, "note": "4시리즈 그란 쿠페. 4도어 쿠페 스타일에 2.0 터보 184마력, 11.8km/L예요.", "origin": "수입"},
+      {"id": "bmw_523d", "name": "BMW 523d", "trim": "기본 (26년식)", "type": "세단", "fuel": "디젤", "price": 7910, "cc": 1995, "eff": 14.7, "unit": "km/L", "lightCar": false, "note": "5시리즈 디젤. 14.7km/L로 520i보다 710만원 비싸지만 장거리 출퇴근이면 유류비로 회수해요.", "origin": "수입"},
+      {"id": "bmw_530i", "name": "BMW 530i xDrive", "trim": "기본 (26년식)", "type": "세단", "fuel": "가솔린", "price": 8650, "cc": 1998, "eff": 11.5, "unit": "km/L", "lightCar": false, "note": "5시리즈 가솔린 사륜구동 258마력. 11.5km/L 연비에 8,650만원이에요.", "origin": "수입"},
+      {"id": "bmw_530e", "name": "BMW 530e", "trim": "기본 (26년식)", "type": "세단", "fuel": "하이브리드", "price": 9150, "cc": 1998, "eff": 14.0, "unit": "km/L", "lightCar": false, "note": "5시리즈 플러그인 하이브리드. 충전 환경이 있으면 출퇴근을 전기로만 다닐 수 있어요.", "origin": "수입"},
+      {"id": "bmw_x1_18d", "name": "BMW X1 sDrive18d", "trim": "xLine (26년식)", "type": "SUV", "fuel": "디젤", "price": 6040, "cc": 1995, "eff": 14.8, "unit": "km/L", "lightCar": false, "note": "6,040만원부터 시작하는 BMW X1. 2.0 디젤 14.8km/L로 SUV 중 연비가 좋아요.", "origin": "수입"},
+      {"id": "bmw_x1_20i", "name": "BMW X1 xDrive20i", "trim": "xLine (26년식)", "type": "SUV", "fuel": "가솔린", "price": 6440, "cc": 1998, "eff": 11.5, "unit": "km/L", "lightCar": false, "note": "X1 가솔린 사륜구동. 11.5km/L, 18d보다 400만원 비싸요.", "origin": "수입"},
+      {"id": "bmw_x2_20i", "name": "BMW X2 xDrive20i", "trim": "M 스포츠 (26년식)", "type": "SUV", "fuel": "가솔린", "price": 7070, "cc": 1998, "eff": 10.8, "unit": "km/L", "lightCar": false, "note": "X2 쿠페형 SUV. 2.0 터보 사륜구동에 10.8km/L, 7,070만원이에요.", "origin": "수입"},
+      {"id": "bmw_x3_20", "name": "BMW X3 20 xDrive", "trim": "기본 (26년식)", "type": "SUV", "fuel": "가솔린", "price": 7040, "cc": 1998, "eff": 11.7, "unit": "km/L", "lightCar": false, "note": "신형 X3. 2.0 터보 208마력 사륜구동에 11.7km/L, 7,040만원부터예요.", "origin": "수입"},
+      {"id": "bmw_x3_20d", "name": "BMW X3 20d xDrive", "trim": "기본 (26년식)", "type": "SUV", "fuel": "디젤", "price": 7420, "cc": 1995, "eff": 14.0, "unit": "km/L", "lightCar": false, "note": "X3 디젤 사륜구동. 14km/L로 장거리 주행에 유리해요.", "origin": "수입"},
+      {"id": "bmw_x4_30i", "name": "BMW X4 xDrive30i", "trim": "M 스포츠 (26년식)", "type": "SUV", "fuel": "가솔린", "price": 7430, "cc": 1998, "eff": 11.0, "unit": "km/L", "lightCar": false, "note": "X4 쿠페형 SUV. 245마력 2.0 터보에 11km/L, 7,430만원이에요.", "origin": "수입"},
+      {"id": "bmw_x5_30d", "name": "BMW X5 xDrive30d", "trim": "xLine 7인승 (26년식)", "type": "SUV", "fuel": "디젤", "price": 11920, "cc": 2993, "eff": 11.4, "unit": "km/L", "lightCar": false, "note": "X5 디젤 7인승. 3.0 직렬6 디젤 286마력에 11.4km/L로 대형 SUV 중 연비가 좋아요.", "origin": "수입"},
+      {"id": "bmw_x5_40i", "name": "BMW X5 xDrive40i", "trim": "xLine 7인승 (26년식)", "type": "SUV", "fuel": "가솔린", "price": 12520, "cc": 2998, "eff": 9.7, "unit": "km/L", "lightCar": false, "note": "X5 가솔린 3.0 터보 381마력. 9.7km/L로 30d보다 600만원 비싸요.", "origin": "수입"},
+      {"id": "bmw_x6_30d", "name": "BMW X6 xDrive30d", "trim": "M 스포츠 (26년식)", "type": "SUV", "fuel": "디젤", "price": 12930, "cc": 2993, "eff": 11.9, "unit": "km/L", "lightCar": false, "note": "X6 쿠페형 SUV 디젤. 11.9km/L에 1억2,930만원이에요.", "origin": "수입"},
+      {"id": "bmw_x7_40i", "name": "BMW X7 xDrive40i", "trim": "기본 (26년식)", "type": "SUV", "fuel": "가솔린", "price": 15470, "cc": 2998, "eff": 9.5, "unit": "km/L", "lightCar": false, "note": "BMW 최대 3열 SUV. 3.0 터보 381마력에 9.5km/L, 1억5,470만원부터예요.", "origin": "수입"},
+      {"id": "bmw_740d", "name": "BMW 740d xDrive M 스포츠", "trim": "M 스포츠 (26년식)", "type": "세단", "fuel": "디젤", "price": 15210, "cc": 2993, "eff": 12.5, "unit": "km/L", "lightCar": false, "note": "7시리즈 디젤. 12.5km/L로 대형 세단 중 연료비가 적고 1억5,210만원부터예요.", "origin": "수입"},
+      {"id": "bmw_740i", "name": "BMW 740i xDrive M 스포츠", "trim": "M 스포츠 (26년식)", "type": "세단", "fuel": "가솔린", "price": 17740, "cc": 2998, "eff": 10.3, "unit": "km/L", "lightCar": false, "note": "7시리즈 가솔린 3.0 터보. 10.3km/L, 1억7,740만원이에요.", "origin": "수입"},
+      {"id": "bmw_i4", "name": "BMW i4 eDrive40 그란 쿠페", "trim": "M 스포츠 (26년식)", "type": "세단", "fuel": "전기", "price": 7910, "cc": 0, "eff": 5.4, "unit": "km/kWh", "lightCar": false, "note": "전기 4시리즈 그란 쿠페. 464km 주행거리에 5.4km/kWh 전비, 7,910만원부터예요.", "range": 464, "origin": "수입"},
+      {"id": "bmw_i5", "name": "BMW i5 eDrive40", "trim": "기본 (26년식)", "type": "세단", "fuel": "전기", "price": 8490, "cc": 0, "eff": 5.5, "unit": "km/kWh", "lightCar": false, "note": "전기 5시리즈. 497km 주행거리와 5.5km/kWh 전비로 장거리 출퇴근에 적합해요.", "range": 497, "origin": "수입"},
+      {"id": "bmw_ix1", "name": "BMW iX1 eDrive20", "trim": "xLine (26년식)", "type": "SUV", "fuel": "전기", "price": 6480, "cc": 0, "eff": 5.0, "unit": "km/kWh", "lightCar": false, "note": "6,480만원 전기 X1. 392km 주행거리로 도심·근교용에 적합해요.", "range": 392, "origin": "수입"},
+      {"id": "bmw_ix2", "name": "BMW iX2 eDrive20", "trim": "기본 (26년식)", "type": "SUV", "fuel": "전기", "price": 6531, "cc": 0, "eff": 4.9, "unit": "km/kWh", "lightCar": false, "note": "전기 X2 쿠페 SUV. 397km 주행거리, 6,531만원이에요.", "range": 397, "origin": "수입"},
+      {"id": "bmw_ix3", "name": "BMW iX3", "trim": "기본 (26년식)", "type": "SUV", "fuel": "전기", "price": 7705, "cc": 0, "eff": 5.4, "unit": "km/kWh", "lightCar": false, "note": "신형 iX3. 국내 인증 588km 주행거리에 7,705만원부터예요.", "range": 588, "origin": "수입"},
+      {"id": "bmw_ix", "name": "BMW iX xDrive45", "trim": "M 스포츠 (26년식)", "type": "SUV", "fuel": "전기", "price": 12680, "cc": 0, "eff": 4.4, "unit": "km/kWh", "lightCar": false, "note": "BMW 대형 전기 SUV. 543km 주행거리와 넓은 실내, 1억2,680만원이에요.", "range": 543, "origin": "수입"},
+      {"id": "bmw_i7", "name": "BMW i7 eDrive50", "trim": "기본 (26년식)", "type": "세단", "fuel": "전기", "price": 18250, "cc": 0, "eff": 4.4, "unit": "km/kWh", "lightCar": false, "note": "전기 7시리즈. 469km 주행거리와 후석 엔터테인먼트가 특징이에요.", "range": 469, "origin": "수입"},
+      {"id": "bmw_m2", "name": "BMW M2 쿠페", "trim": "기본 (26년식)", "type": "세단", "fuel": "가솔린", "price": 9440, "cc": 2993, "eff": 8.5, "unit": "km/L", "lightCar": false, "note": "3.0 트윈터보 480마력 M 쿠페. 8.5km/L 연비에 후륜구동의 재미가 핵심이에요.", "origin": "수입"},
+      {"id": "bmw_z4", "name": "BMW Z4 로드스터", "trim": "기본 (26년식)", "type": "세단", "fuel": "가솔린", "price": 7810, "cc": 1998, "eff": 10.7, "unit": "km/L", "lightCar": false, "note": "2.0 터보 후륜 로드스터. 10.7km/L로 스포츠카치고는 연비가 괜찮아요.", "origin": "수입"},
+      {"id": "bmw_420i_coupe", "name": "BMW 420i 쿠페", "trim": "M 스포츠 프로 (26년식)", "type": "세단", "fuel": "가솔린", "price": 7500, "cc": 1998, "eff": 11.4, "unit": "km/L", "lightCar": false, "note": "4시리즈 2도어 쿠페. 2.0 터보 184마력에 11.4km/L예요.", "origin": "수입"},
+      {"id": "audi_a5", "name": "아우디 A5 40 TFSI", "trim": "어드밴스드 (2026)", "type": "세단", "fuel": "가솔린", "price": 5990, "cc": 1984, "eff": 10.6, "unit": "km/L", "lightCar": false, "note": "5,990만원부터 시작하는 신형 A5. 2.0 터보에 10.6km/L 수준이에요.", "origin": "수입"},
+      {"id": "audi_a6", "name": "아우디 A6 40 TFSI", "trim": "컴포트 (2026)", "type": "세단", "fuel": "가솔린", "price": 6630, "cc": 1984, "eff": 11.5, "unit": "km/L", "lightCar": false, "note": "신형 A6. 6,630만원부터, 2.0 터보에 11.5km/L 수준이에요.", "origin": "수입"},
+      {"id": "audi_a6_tdi", "name": "아우디 A6 40 TDI 콰트로", "trim": "S 라인 (2026)", "type": "세단", "fuel": "디젤", "price": 8320, "cc": 1968, "eff": 15.1, "unit": "km/L", "lightCar": false, "note": "A6 디젤 사륜구동. 15.1km/L로 장거리 고속에 강해요.", "origin": "수입"},
+      {"id": "audi_a8", "name": "아우디 A8 55 TFSI 콰트로", "trim": "기본 (2026)", "type": "세단", "fuel": "가솔린", "price": 15090, "cc": 2995, "eff": 9.5, "unit": "km/L", "lightCar": false, "note": "아우디 플래그십 대형 세단. 3.0 터보와 에어 서스펜션, 1억5,090만원부터예요.", "origin": "수입"},
+      {"id": "audi_q3", "name": "아우디 Q3 40 TFSI 콰트로", "trim": "어드밴스드 (2026)", "type": "SUV", "fuel": "가솔린", "price": 6190, "cc": 1984, "eff": 9.6, "unit": "km/L", "lightCar": false, "note": "신형 Q3. 2.0 터보 258마력 사륜구동에 9.6km/L, 6,190만원부터예요.", "origin": "수입"},
+      {"id": "audi_q5", "name": "아우디 Q5 40 TFSI 콰트로", "trim": "어드밴스드 (2026)", "type": "SUV", "fuel": "가솔린", "price": 6990, "cc": 1984, "eff": 10.5, "unit": "km/L", "lightCar": false, "note": "신형 Q5. 2.0 터보 사륜구동에 10.5km/L 수준, 6,990만원부터예요.", "origin": "수입"},
+      {"id": "audi_q6", "name": "아우디 Q6 e-tron", "trim": "S 라인 (2026)", "type": "SUV", "fuel": "전기", "price": 9580, "cc": 0, "eff": 4.2, "unit": "km/kWh", "lightCar": false, "note": "800V PPE 기반 전기 SUV. 358km 주행거리에 4.2km/kWh, 9,580만원이에요.", "range": 358, "origin": "수입"},
+      {"id": "audi_q7", "name": "아우디 Q7 45 TFSI 콰트로", "trim": "기본 (2026)", "type": "SUV", "fuel": "가솔린", "price": 11800, "cc": 1984, "eff": 8.7, "unit": "km/L", "lightCar": false, "note": "3열 대형 SUV. 2.0 터보 사륜구동에 8.7km/L, 1억1,800만원부터예요.", "origin": "수입"},
+      {"id": "audi_q8", "name": "아우디 Q8 50 TDI 콰트로", "trim": "기본 (2026)", "type": "SUV", "fuel": "디젤", "price": 12250, "cc": 2967, "eff": 10.1, "unit": "km/L", "lightCar": false, "note": "Q8 디젤. 3.0 V6 디젤 286마력에 10.1km/L, 1억2,250만원부터예요.", "origin": "수입"},
+      {"id": "audi_a6_etron", "name": "아우디 A6 e-tron", "trim": "스포트백 (2026)", "type": "세단", "fuel": "전기", "price": 11390, "cc": 0, "eff": 4.5, "unit": "km/kWh", "lightCar": false, "note": "전기 A6 스포트백. 504km 주행거리에 4.5km/kWh 전비를 내요.", "range": 504, "origin": "수입"},
+      {"id": "audi_etron_gt", "name": "아우디 e-tron GT", "trim": "콰트로 (2026)", "type": "세단", "fuel": "전기", "price": 17765, "cc": 0, "eff": 3.5, "unit": "km/kWh", "lightCar": false, "note": "아우디 고성능 전기 세단. 429km 주행거리, 1억7,765만원부터예요.", "range": 429, "origin": "수입"},
+      {"id": "audi_q4_sb", "name": "아우디 Q4 스포트백 e-tron 45", "trim": "기본 (2026)", "type": "SUV", "fuel": "전기", "price": 6774, "cc": 0, "eff": 4.7, "unit": "km/kWh", "lightCar": false, "note": "Q4 e-tron 쿠페형. 406km 주행에 전비 4.7km/kWh, Q4 일반형보다 140만원 비싸요.", "range": 406, "origin": "수입"},
+      {"id": "vw_golf_gti", "name": "폭스바겐 골프 GTI", "trim": "기본 (2026)", "type": "세단", "fuel": "가솔린", "price": 5275, "cc": 1984, "eff": 10.8, "unit": "km/L", "lightCar": false, "note": "5,275만원 골프 GTI. 2.0 터보 265마력에 10.8km/L, 해치백 성능차의 기준이에요.", "origin": "수입"},
+      {"id": "vw_id4", "name": "폭스바겐 ID.4", "trim": "프로 라이트 (2026)", "type": "SUV", "fuel": "전기", "price": 5299, "cc": 0, "eff": 5.0, "unit": "km/kWh", "lightCar": false, "note": "5,299만원부터 시작하는 수입 전기 SUV. 424km 주행거리에 82.8kWh 배터리예요.", "range": 424, "origin": "수입"},
+      {"id": "vw_id5", "name": "폭스바겐 ID.5", "trim": "프로 라이트 (2026)", "type": "SUV", "fuel": "전기", "price": 5299, "cc": 0, "eff": 4.9, "unit": "km/kWh", "lightCar": false, "note": "ID.5 쿠페형 전기 SUV. ID.4와 같은 가격에 451km 주행거리를 내요.", "range": 451, "origin": "수입"},
+      {"id": "vw_atlas", "name": "폭스바겐 아틀라스", "trim": "기본 (2026)", "type": "SUV", "fuel": "가솔린", "price": 6904, "cc": 1984, "eff": 8.5, "unit": "km/L", "lightCar": false, "note": "3열 7인승 대형 SUV. 2.0 터보 4MOTION에 8.5km/L, 6,904만원부터예요.", "origin": "수입"},
+      {"id": "vw_touareg", "name": "폭스바겐 투아렉 3.0 TDI", "trim": "프레스티지 (2026)", "type": "SUV", "fuel": "디젤", "price": 10642, "cc": 2967, "eff": 10.8, "unit": "km/L", "lightCar": false, "note": "대형 SUV 투아렉. 3.0 V6 디젤 286마력에 10.8km/L, 개소세 인하 반영 1억642만원이에요.", "origin": "수입"},
+      {"id": "porsche_macan4", "name": "포르쉐 마칸 일렉트릭 4", "trim": "마칸 4 (2027)", "type": "SUV", "fuel": "전기", "price": 11240, "cc": 0, "eff": 4.1, "unit": "km/kWh", "lightCar": false, "note": "포르쉐 전기 SUV 입문. 450km 주행거리와 408마력 사륜구동, 1억1,240만원부터예요.", "range": 450, "origin": "수입"},
+      {"id": "porsche_macan4s", "name": "포르쉐 마칸 4S 일렉트릭", "trim": "마칸 4S (2027)", "type": "SUV", "fuel": "전기", "price": 12190, "cc": 0, "eff": 4.0, "unit": "km/kWh", "lightCar": false, "note": "마칸 4S 일렉트릭 516마력. 461km 주행거리, 1억2,190만원이에요.", "range": 461, "origin": "수입"},
+      {"id": "porsche_macan_turbo", "name": "포르쉐 마칸 터보 일렉트릭", "trim": "마칸 터보 (2027)", "type": "SUV", "fuel": "전기", "price": 14640, "cc": 0, "eff": 3.5, "unit": "km/kWh", "lightCar": false, "note": "639마력 마칸 터보 일렉트릭. 437km 주행거리, 1억4,640만원이에요.", "range": 437, "origin": "수입"},
+      {"id": "porsche_cayenne", "name": "포르쉐 카이엔", "trim": "기본 (2027)", "type": "SUV", "fuel": "가솔린", "price": 14990, "cc": 2995, "eff": 8.4, "unit": "km/L", "lightCar": false, "note": "카이엔 3.0 V6 터보 353마력. 8.4km/L, 1억4,990만원부터예요.", "origin": "수입"},
+      {"id": "porsche_cayenne_ev", "name": "포르쉐 카이엔 일렉트릭", "trim": "기본 (2027)", "type": "SUV", "fuel": "전기", "price": 14370, "cc": 0, "eff": 4.0, "unit": "km/kWh", "lightCar": false, "note": "전동화 카이엔. 530km 주행거리, 가솔린 카이엔보다 620만원 싸요.", "range": 530, "origin": "수입"},
+      {"id": "porsche_taycan", "name": "포르쉐 타이칸", "trim": "기본 (2027)", "type": "세단", "fuel": "전기", "price": 13460, "cc": 0, "eff": 5.0, "unit": "km/kWh", "lightCar": false, "note": "포르쉐 전기 세단. 458km 주행거리, 1억3,460만원부터예요.", "range": 458, "origin": "수입"},
+      {"id": "porsche_panamera", "name": "포르쉐 파나메라 4", "trim": "기본 (2027)", "type": "세단", "fuel": "가솔린", "price": 18470, "cc": 2894, "eff": 8.7, "unit": "km/L", "lightCar": false, "note": "4도어 스포츠 세단. 2.9 V6 360마력에 8.7km/L, 1억8,470만원이에요.", "origin": "수입"},
+      {"id": "porsche_911", "name": "포르쉐 911 카레라 GTS", "trim": "카레라 GTS (2027)", "type": "세단", "fuel": "가솔린", "price": 24730, "cc": 3591, "eff": 7.9, "unit": "km/L", "lightCar": false, "note": "911 카레라 GTS. 541마력 하이브리드 시스템과 7.9km/L, 2억4,730만원이에요.", "origin": "수입"},
+      {"id": "volvo_s60", "name": "볼보 S60 B5", "trim": "기본 (2026)", "type": "세단", "fuel": "가솔린", "price": 5690, "cc": 1969, "eff": 11.5, "unit": "km/L", "lightCar": false, "note": "5,690만원부터 시작하는 볼보 준중형 세단. 2.0 마일드 하이브리드에 11.5km/L 수준이에요.", "origin": "수입"},
+      {"id": "volvo_s90", "name": "볼보 S90 B5", "trim": "기본 (2026)", "type": "세단", "fuel": "가솔린", "price": 6530, "cc": 1969, "eff": 11.5, "unit": "km/L", "lightCar": false, "note": "볼보 준대형 세단. 2.0 마일드 하이브리드에 11.5km/L, 6,530만원부터예요.", "origin": "수입"},
+      {"id": "volvo_v60cc", "name": "볼보 V60 크로스컨트리 B5", "trim": "기본 (2026)", "type": "세단", "fuel": "가솔린", "price": 6450, "cc": 1969, "eff": 9.9, "unit": "km/L", "lightCar": false, "note": "왜건형 크로스컨트리. 사륜구동과 9.9km/L 연비, 6,450만원이에요.", "origin": "수입"},
+      {"id": "volvo_xc60", "name": "볼보 XC60 B5", "trim": "기본 (2026)", "type": "SUV", "fuel": "가솔린", "price": 6570, "cc": 1969, "eff": 10.7, "unit": "km/L", "lightCar": false, "note": "볼보 중형 SUV. 2.0 마일드 하이브리드에 10.7km/L, 6,570만원부터예요.", "origin": "수입"},
+      {"id": "volvo_xc60_t8", "name": "볼보 XC60 T8 플러그인 하이브리드", "trim": "울트라 (2026)", "type": "SUV", "fuel": "하이브리드", "price": 9120, "cc": 1969, "eff": 11.7, "unit": "km/L", "lightCar": false, "note": "XC60 플러그인 하이브리드 317마력. 11.7km/L, 9,120만원이에요.", "origin": "수입"},
+      {"id": "volvo_xc90", "name": "볼보 XC90 B5", "trim": "기본 (2026)", "type": "SUV", "fuel": "가솔린", "price": 8820, "cc": 1969, "eff": 9.5, "unit": "km/L", "lightCar": false, "note": "볼보 7인승 대형 SUV. 2.0 마일드 하이브리드에 9.5km/L, 8,820만원부터예요.", "origin": "수입"},
+      {"id": "volvo_xc90_t8", "name": "볼보 XC90 T8 플러그인 하이브리드", "trim": "울트라 (2026)", "type": "SUV", "fuel": "하이브리드", "price": 11620, "cc": 1969, "eff": 11.0, "unit": "km/L", "lightCar": false, "note": "XC90 플러그인 하이브리드. 11km/L 연비에 1억1,620만원이에요.", "origin": "수입"},
+      {"id": "volvo_ex40", "name": "볼보 EX40 싱글모터", "trim": "기본 (2026)", "type": "SUV", "fuel": "전기", "price": 6769, "cc": 0, "eff": 5.6, "unit": "km/kWh", "lightCar": false, "note": "XC40의 전동화 모델. 434km 주행거리에 전비 5.6km/kWh로 좋아요.", "range": 434, "origin": "수입"},
+      {"id": "volvo_es90", "name": "볼보 ES90", "trim": "싱글모터 ER 플러스 (2027)", "type": "세단", "fuel": "전기", "price": 7294, "cc": 0, "eff": 4.5, "unit": "km/kWh", "lightCar": false, "note": "볼보 전기 플래그십 세단. 세제혜택 후 7,294만원, 462km 주행거리예요.", "range": 462, "origin": "수입"},
+      {"id": "volvo_ex90", "name": "볼보 EX90", "trim": "트윈모터 플러스 (2026)", "type": "SUV", "fuel": "전기", "price": 10620, "cc": 0, "eff": 3.9, "unit": "km/kWh", "lightCar": false, "note": "볼보 최상위 전기 SUV. 454km 주행거리와 7인승, 1억620만원부터예요.", "range": 454, "origin": "수입"},
+      {"id": "polestar3", "name": "폴스타 3", "trim": "리어모터 (2027)", "type": "SUV", "fuel": "전기", "price": 7790, "cc": 0, "eff": 4.4, "unit": "km/kWh", "lightCar": false, "note": "폴스타 플래그십 전기 SUV. 7,790만원부터, 454km 주행거리·800V 아키텍처예요.", "range": 454, "origin": "수입"},
+      {"id": "lexus_ux300h", "name": "렉서스 UX 300h", "trim": "2WD 프리미엄 (2027)", "type": "SUV", "fuel": "하이브리드", "price": 5283, "cc": 1987, "eff": 18.0, "unit": "km/L", "lightCar": false, "note": "5,283만원부터 시작하는 렉서스 소형 하이브리드 SUV. 18km/L 연비가 강점이에요.", "origin": "수입"},
+      {"id": "lexus_es350h", "name": "렉서스 ES 350h", "trim": "프리미엄 (27년식)", "type": "세단", "fuel": "하이브리드", "price": 7290, "cc": 2487, "eff": 18.3, "unit": "km/L", "lightCar": false, "note": "신형 ES 하이브리드 250마력. 18.3km/L 연비에 7,290만원부터예요.", "origin": "수입"},
+      {"id": "lexus_es350e", "name": "렉서스 ES 350e", "trim": "프리미엄 (27년식)", "type": "세단", "fuel": "전기", "price": 7160, "cc": 0, "eff": 4.9, "unit": "km/kWh", "lightCar": false, "note": "렉서스 첫 전기 세단 ES. 478km 주행거리, 7,160만원부터예요.", "range": 478, "origin": "수입"},
+      {"id": "lexus_nx350h", "name": "렉서스 NX 350h", "trim": "프리미엄 (2026)", "type": "SUV", "fuel": "하이브리드", "price": 6783, "cc": 2487, "eff": 14.3, "unit": "km/L", "lightCar": false, "note": "NX 하이브리드 242마력. 14.3km/L, 6,783만원부터예요.", "origin": "수입"},
+      {"id": "lexus_nx450h", "name": "렉서스 NX 450h+", "trim": "프리미엄 (2026)", "type": "SUV", "fuel": "하이브리드", "price": 7573, "cc": 2487, "eff": 14.4, "unit": "km/L", "lightCar": false, "note": "NX 플러그인 하이브리드 307마력. 14.4km/L, 7,573만원이에요.", "origin": "수입"},
+      {"id": "lexus_rx350h", "name": "렉서스 RX 350h", "trim": "프리미엄 (2026)", "type": "SUV", "fuel": "하이브리드", "price": 8790, "cc": 2487, "eff": 13.6, "unit": "km/L", "lightCar": false, "note": "준대형 SUV RX 하이브리드. 13.6km/L, 8,790만원부터예요.", "origin": "수입"},
+      {"id": "lexus_rx450h", "name": "렉서스 RX 450h+", "trim": "럭셔리 (2026)", "type": "SUV", "fuel": "하이브리드", "price": 11113, "cc": 2487, "eff": 14.0, "unit": "km/L", "lightCar": false, "note": "RX 플러그인 하이브리드 309마력. 14km/L, 1억1,113만원이에요.", "origin": "수입"},
+      {"id": "lexus_rx500h", "name": "렉서스 RX 500h", "trim": "F SPORT 퍼포먼스 (2026)", "type": "SUV", "fuel": "하이브리드", "price": 12110, "cc": 2393, "eff": 10.0, "unit": "km/L", "lightCar": false, "note": "RX 터보 하이브리드 371마력. 10km/L, 1억2,110만원이에요.", "origin": "수입"},
+      {"id": "lexus_lm500h", "name": "렉서스 LM 500h", "trim": "이그제큐티브 (27년식)", "type": "SUV", "fuel": "하이브리드", "price": 14800, "cc": 2393, "eff": 10.1, "unit": "km/L", "lightCar": false, "note": "럭셔리 4인승 MPV. 2.4 터보 하이브리드 368마력에 10.1km/L, 1억4,800만원부터예요.", "origin": "수입"},
+      {"id": "lexus_lx700h", "name": "렉서스 LX 700h", "trim": "OVERTRAIL (2026)", "type": "SUV", "fuel": "하이브리드", "price": 16740, "cc": 3444, "eff": 8.0, "unit": "km/L", "lightCar": false, "note": "렉서스 플래그십 오프로더. 3.4 V6 트윈터보 하이브리드 464마력에 8km/L, 1억6,740만원부터예요.", "origin": "수입"},
+      {"id": "lexus_ls500h", "name": "렉서스 LS 500h", "trim": "기본 (2026)", "type": "세단", "fuel": "하이브리드", "price": 15740, "cc": 3456, "eff": 9.6, "unit": "km/L", "lightCar": false, "note": "렉서스 플래그십 세단 LS. 3.5 하이브리드 359마력에 9.6km/L예요.", "origin": "수입"},
+      {"id": "lexus_rz500e", "name": "렉서스 RZ 500e", "trim": "럭셔리 (2027)", "type": "SUV", "fuel": "전기", "price": 8240, "cc": 0, "eff": 5.1, "unit": "km/kWh", "lightCar": false, "note": "렉서스 전기 SUV RZ 500e. 454마력 사륜구동에 415km 주행거리, 8,240만원이에요.", "range": 415, "origin": "수입"},
+      {"id": "toyota_prius_phev", "name": "토요타 프리우스 PHEV", "trim": "XSE (2026)", "type": "세단", "fuel": "하이브리드", "price": 5003, "cc": 1987, "eff": 19.4, "unit": "km/L", "lightCar": false, "note": "프리우스 플러그인 하이브리드 223마력. 전기만 64km 주행, 5,003만원이에요.", "origin": "수입"},
+      {"id": "toyota_rav4_phev", "name": "토요타 RAV4 PHEV", "trim": "XSE (2026)", "type": "SUV", "fuel": "하이브리드", "price": 6250, "cc": 2487, "eff": 15.3, "unit": "km/L", "lightCar": false, "note": "RAV4 플러그인 하이브리드 329마력. 전기만 77km, 6,250만원이에요.", "origin": "수입"},
+      {"id": "toyota_crown", "name": "토요타 크라운 2.5 HEV", "trim": "2.5 HEV (2026)", "type": "세단", "fuel": "하이브리드", "price": 5963, "cc": 2487, "eff": 17.2, "unit": "km/L", "lightCar": false, "note": "세단과 SUV를 섞은 크로스오버. 2.5 하이브리드 17.2km/L, 5,963만원이에요.", "origin": "수입"},
+      {"id": "toyota_crown24", "name": "토요타 크라운 2.4 HEV", "trim": "2.4 Dual Boost (2026)", "type": "세단", "fuel": "하이브리드", "price": 6940, "cc": 2393, "eff": 11.0, "unit": "km/L", "lightCar": false, "note": "크라운 2.4 터보 하이브리드 사륜구동. 11km/L, 6,940만원이에요.", "origin": "수입"},
+      {"id": "toyota_highlander", "name": "토요타 하이랜더 HEV", "trim": "Platinum (2026)", "type": "SUV", "fuel": "하이브리드", "price": 7513, "cc": 2487, "eff": 13.8, "unit": "km/L", "lightCar": false, "note": "7인승 하이브리드 SUV. 13.8km/L, 7,513만원이에요.", "origin": "수입"},
+      {"id": "toyota_sienna", "name": "토요타 시에나 HEV", "trim": "AWD E-Four (2026)", "type": "SUV", "fuel": "하이브리드", "price": 7630, "cc": 2487, "eff": 13.7, "unit": "km/L", "lightCar": false, "note": "7인승 하이브리드 미니밴. 사륜구동이 7,630만원으로 2WD보다 70만원 싸요.", "origin": "수입"},
+      {"id": "toyota_alphard", "name": "토요타 알파드 HEV", "trim": "AWD Premium (27년식)", "type": "SUV", "fuel": "하이브리드", "price": 8790, "cc": 2487, "eff": 13.5, "unit": "km/L", "lightCar": false, "note": "프리미엄 7인승 미니밴. 2.5 하이브리드 13.5km/L, 8,790만원부터예요.", "origin": "수입"},
+      {"id": "honda_crv_hev", "name": "혼다 CR-V 하이브리드", "trim": "2WD 투어링 (2026)", "type": "SUV", "fuel": "하이브리드", "price": 5490, "cc": 1993, "eff": 15.1, "unit": "km/L", "lightCar": false, "note": "CR-V 하이브리드. 15.1km/L 연비에 5,490만원, 국산 준중형 HEV보다 2,000만원가량 비싸요.", "origin": "수입"},
+      {"id": "honda_accord_hev", "name": "혼다 어코드 하이브리드", "trim": "투어링 (2026)", "type": "세단", "fuel": "하이브리드", "price": 5590, "cc": 1993, "eff": 16.7, "unit": "km/L", "lightCar": false, "note": "11세대 어코드 하이브리드. 16.7km/L 연비, 5,590만원이에요.", "origin": "수입"},
+      {"id": "honda_odyssey", "name": "혼다 오딧세이 3.5", "trim": "엘리트 (2026)", "type": "SUV", "fuel": "가솔린", "price": 6550, "cc": 3471, "eff": 9.0, "unit": "km/L", "lightCar": false, "note": "8인승 가솔린 미니밴. 3.5 V6에 9km/L, 6,550만원이에요.", "origin": "수입"},
+      {"id": "honda_pilot", "name": "혼다 파일럿 3.5", "trim": "블랙 에디션 (2026)", "type": "SUV", "fuel": "가솔린", "price": 8020, "cc": 3471, "eff": 8.3, "unit": "km/L", "lightCar": false, "note": "8인승 대형 SUV. 3.5 V6에 8.3km/L, 8,020만원이에요.", "origin": "수입"},
+      {"id": "tesla_m3_perf", "name": "테슬라 모델 3 퍼포먼스", "trim": "퍼포먼스 AWD (26년식)", "type": "세단", "fuel": "전기", "price": 6999, "cc": 0, "eff": 4.8, "unit": "km/kWh", "lightCar": false, "note": "모델 3 고성능 AWD. 3.1초 가속에 458km 주행거리, 6,999만원이에요.", "range": 458, "origin": "수입"},
+      {"id": "tesla_my_lr", "name": "테슬라 모델 Y 주니퍼 롱레인지", "trim": "프리미엄 롱레인지 AWD (26년식)", "type": "SUV", "fuel": "전기", "price": 6699, "cc": 0, "eff": 5.2, "unit": "km/kWh", "lightCar": false, "note": "모델 Y 롱레인지 AWD. 505km 주행거리로 사계절 주행 여유가 커요.", "range": 505, "origin": "수입"},
+      {"id": "tesla_my_l", "name": "테슬라 모델 Y L", "trim": "프리미엄 AWD 6인승 (26년식)", "type": "SUV", "fuel": "전기", "price": 7299, "cc": 0, "eff": 5.2, "unit": "km/kWh", "lightCar": false, "note": "6인승 롱바디 모델 Y L. 543km 주행거리에 3열 실내, 7,299만원이에요.", "range": 543, "origin": "수입"},
+      {"id": "tesla_cybertruck", "name": "테슬라 사이버트럭", "trim": "AWD (26년식)", "type": "SUV", "fuel": "전기", "price": 14500, "cc": 0, "eff": 2.4, "unit": "km/kWh", "lightCar": false, "note": "스테인리스 픽업트럭. 520km 주행거리지만 화물차 분류로 전기차 보조금은 없어요.", "range": 520, "origin": "수입"},
+      {"id": "tesla_cyberbeast", "name": "테슬라 사이버비스트", "trim": "Cyberbeast (26년식)", "type": "SUV", "fuel": "전기", "price": 16000, "cc": 0, "eff": 2.2, "unit": "km/kWh", "lightCar": false, "note": "3모터 사이버트럭. 2.7초 가속에 496km 주행거리, 1억6,000만원이에요.", "range": 496, "origin": "수입"},
+      {"id": "byd_sealion7_awd", "name": "BYD 씨라이언 7 다이내믹 AWD", "trim": "다이내믹 AWD (27년식)", "type": "SUV", "fuel": "전기", "price": 5390, "cc": 0, "eff": 4.3, "unit": "km/kWh", "lightCar": false, "note": "씨라이언 7 사륜구동 530마력. 384km 주행거리, 5,390만원이에요.", "range": 384, "origin": "수입"},
+      {"id": "ford_mustang", "name": "포드 머스탱 2.3 에코부스트", "trim": "2.3 (2026)", "type": "세단", "fuel": "가솔린", "price": 6010, "cc": 2261, "eff": 9.6, "unit": "km/L", "lightCar": false, "note": "6,010만원부터 시작하는 머스탱. 2.3 터보 315마력에 9.6km/L 수준이에요.", "origin": "수입"},
+      {"id": "ford_ranger", "name": "포드 레인저 2.0 디젤", "trim": "와일드트랙 (2026)", "type": "SUV", "fuel": "디젤", "price": 6350, "cc": 1996, "eff": 10.1, "unit": "km/L", "lightCar": false, "note": "6,350만원 디젤 픽업. 2.0 바이터보 디젤 205마력에 10.1km/L로 픽업 중 연비가 좋아요.", "origin": "수입"},
+      {"id": "ford_ranger_raptor", "name": "포드 레인저 랩터", "trim": "랩터 (2026)", "type": "SUV", "fuel": "가솔린", "price": 7990, "cc": 2956, "eff": 9.0, "unit": "km/L", "lightCar": false, "note": "고성능 오프로드 픽업. 3.0 V6 터보와 폭스 서스펜션, 9km/L, 7,990만원이에요.", "origin": "수입"},
+      {"id": "ford_bronco", "name": "포드 브롱코 2.3", "trim": "4도어 (2026)", "type": "SUV", "fuel": "가솔린", "price": 7420, "cc": 2261, "eff": 8.5, "unit": "km/L", "lightCar": false, "note": "정통 오프로더 SUV. 2.3 터보 304마력에 8.5km/L, 7,420만원이에요.", "origin": "수입"},
+      {"id": "ford_explorer", "name": "포드 익스플로러 2.3 에코부스트", "trim": "ST-Line (2026)", "type": "SUV", "fuel": "가솔린", "price": 7870, "cc": 2261, "eff": 8.7, "unit": "km/L", "lightCar": false, "note": "7인승 대형 SUV. 2.3 터보 304마력에 8.7km/L, 7,870만원부터예요.", "origin": "수입"},
+      {"id": "ford_expedition", "name": "포드 익스페디션 3.5 에코부스트", "trim": "7인승 (2026)", "type": "SUV", "fuel": "가솔린", "price": 12500, "cc": 3496, "eff": 6.8, "unit": "km/L", "lightCar": false, "note": "미국 대형 3열 SUV. 3.5 V6 터보 406마력에 6.8km/L, 1억2,500만원이에요.", "origin": "수입"},
+      {"id": "lincoln_aviator", "name": "링컨 에비에이터 3.0", "trim": "리저브 (2026)", "type": "SUV", "fuel": "가솔린", "price": 9120, "cc": 2956, "eff": 7.7, "unit": "km/L", "lightCar": false, "note": "3.0 V6 터보 406마력 대형 SUV. 7인승과 7.7km/L 연비, 9,120만원부터예요.", "origin": "수입"},
+      {"id": "lincoln_nautilus", "name": "링컨 노틸러스 2.0 하이브리드", "trim": "FHEV (2026)", "type": "SUV", "fuel": "하이브리드", "price": 9650, "cc": 1995, "eff": 11.9, "unit": "km/L", "lightCar": false, "note": "노틸러스 하이브리드 321마력. 11.9km/L 연비에 9,650만원이에요.", "origin": "수입"},
+      {"id": "lincoln_navigator", "name": "링컨 네비게이터 3.5", "trim": "블랙 라벨 (2026)", "type": "SUV", "fuel": "가솔린", "price": 16150, "cc": 3497, "eff": 6.8, "unit": "km/L", "lightCar": false, "note": "링컨 최상위 7인승 SUV. 3.5 V6 터보에 6.8km/L, 1억6,150만원이에요.", "origin": "수입"},
+      {"id": "jeep_avenger", "name": "지프 어벤저", "trim": "론지튜드 (2024)", "type": "SUV", "fuel": "전기", "price": 5290, "cc": 0, "eff": 5.0, "unit": "km/kWh", "lightCar": false, "note": "지프 소형 전기 SUV. 5,290만원에 292km 주행거리·전비 5.0km/kWh, 오프로드 감성이 특징이에요.", "range": 292, "origin": "수입"},
+      {"id": "jeep_wrangler", "name": "지프 랭글러 2.0 터보", "trim": "스포츠 (2026)", "type": "SUV", "fuel": "가솔린", "price": 7570, "cc": 1995, "eff": 8.2, "unit": "km/L", "lightCar": false, "note": "7,570만원부터 시작하는 랭글러. 2.0 터보 272마력에 8.2km/L 수준이에요.", "origin": "수입"},
+      {"id": "jeep_gladiator", "name": "지프 글래디에이터 3.6", "trim": "루비콘 (2026)", "type": "SUV", "fuel": "가솔린", "price": 8510, "cc": 3604, "eff": 6.4, "unit": "km/L", "lightCar": false, "note": "랭글러 기반 픽업. 3.6 V6 284마력에 6.4km/L, 8,510만원이에요.", "origin": "수입"},
+      {"id": "jeep_grand_cherokee_l", "name": "지프 그랜드 체로키 L", "trim": "서밋 리저브 (2026)", "type": "SUV", "fuel": "가솔린", "price": 11490, "cc": 3604, "eff": 7.9, "unit": "km/L", "lightCar": false, "note": "3열 대형 SUV. 3.6 V6와 7.9km/L 연비, 1억1,490만원이에요.", "origin": "수입"},
+      {"id": "cadillac_escalade", "name": "캐딜락 에스컬레이드 6.2 V8", "trim": "플래티넘 초이스 (2026)", "type": "SUV", "fuel": "가솔린", "price": 16850, "cc": 6162, "eff": 5.9, "unit": "km/L", "lightCar": false, "note": "6.2 V8 420마력 대형 SUV. 5.9km/L 연비와 1억6,850만원이에요.", "origin": "수입"},
+      {"id": "cadillac_escalade_esv", "name": "캐딜락 에스컬레이드 ESV", "trim": "스포츠 플래티넘 초이스 (2026)", "type": "SUV", "fuel": "가솔린", "price": 19050, "cc": 6162, "eff": 5.9, "unit": "km/L", "lightCar": false, "note": "에스컬레이드 롱바디. 3열 8인승에 5.9km/L, 1억9,050만원이에요.", "origin": "수입"},
+      {"id": "cadillac_escalade_iq", "name": "캐딜락 에스컬레이드 IQ", "trim": "프리미엄 스포츠 (2026)", "type": "SUV", "fuel": "전기", "price": 27900, "cc": 0, "eff": 3.1, "unit": "km/kWh", "lightCar": false, "note": "전동화 에스컬레이드. 205kWh 배터리로 국내 인증 739km, 2억7,900만원이에요.", "range": 739, "origin": "수입"},
+      {"id": "cadillac_escalade_iql", "name": "캐딜락 에스컬레이드 IQL", "trim": "프리미엄 스포츠 (2026)", "type": "SUV", "fuel": "전기", "price": 28900, "cc": 0, "eff": 3.0, "unit": "km/kWh", "lightCar": false, "note": "에스컬레이드 IQ 롱바디. 710km 주행거리, 2억8,900만원이에요.", "range": 710, "origin": "수입"},
+      {"id": "cadillac_vistiq", "name": "캐딜락 비스틱", "trim": "플래티넘 (2027)", "type": "SUV", "fuel": "전기", "price": 18170, "cc": 0, "eff": 3.5, "unit": "km/kWh", "lightCar": false, "note": "캐딜락 3열 전기 SUV. 438km 주행거리, 1억8,170만원이에요.", "range": 438, "origin": "수입"},
+      {"id": "lr_defender_110", "name": "랜드로버 디펜더 110 D250", "trim": "X-DYNAMIC SE (2026)", "type": "SUV", "fuel": "디젤", "price": 11800, "cc": 2997, "eff": 10.0, "unit": "km/L", "lightCar": false, "note": "디펜더 110 디젤. 3.0 디젤 249마력에 10km/L, 1억1,800만원부터예요.", "origin": "수입"},
+      {"id": "lr_defender_90", "name": "랜드로버 디펜더 90 D250", "trim": "X-DYNAMIC SE (2026)", "type": "SUV", "fuel": "디젤", "price": 11280, "cc": 2997, "eff": 10.0, "unit": "km/L", "lightCar": false, "note": "디펜더 90(2도어). 3.0 디젤에 10km/L, 1억1,280만원이에요.", "origin": "수입"},
+      {"id": "lr_rr_sport", "name": "랜드로버 레인지로버 스포츠 P360", "trim": "DYN SE (2026)", "type": "SUV", "fuel": "가솔린", "price": 13800, "cc": 2996, "eff": 8.7, "unit": "km/L", "lightCar": false, "note": "3.0 터보 360마력 사륜구동. 8.7km/L, 1억3,800만원부터예요.", "origin": "수입"},
+      {"id": "lr_rr_velar", "name": "랜드로버 레인지로버 벨라 P250", "trim": "DYN SE (2026)", "type": "SUV", "fuel": "가솔린", "price": 9530, "cc": 1997, "eff": 9.1, "unit": "km/L", "lightCar": false, "note": "벨라 2.0 터보 249마력. 9.1km/L, 9,530만원부터예요.", "origin": "수입"},
+      {"id": "lr_rr_evoque", "name": "랜드로버 레인지로버 이보크 P250", "trim": "S (2026)", "type": "SUV", "fuel": "가솔린", "price": 7720, "cc": 1997, "eff": 8.9, "unit": "km/L", "lightCar": false, "note": "레인지로버 최소형 SUV. 2.0 터보에 8.9km/L, 7,720만원부터예요.", "origin": "수입"},
+      {"id": "lr_rr", "name": "랜드로버 레인지로버 P530", "trim": "기본 (2026)", "type": "SUV", "fuel": "가솔린", "price": 24827, "cc": 4398, "eff": 8.7, "unit": "km/L", "lightCar": false, "note": "레인지로버 플래그십. 4.4 V8 530마력에 8.7km/L, 2억4,827만원부터예요.", "origin": "수입"},
+      {"id": "lr_discovery", "name": "랜드로버 디스커버리 P300", "trim": "S (2026)", "type": "SUV", "fuel": "가솔린", "price": 9840, "cc": 1998, "eff": 8.5, "unit": "km/L", "lightCar": false, "note": "7인승 대형 SUV. 2.0 터보 300마력에 8.5km/L, 9,840만원부터예요.", "origin": "수입"},
+      {"id": "maserati_grecale", "name": "마세라티 그레칼레 2.0", "trim": "베이스 (2026)", "type": "SUV", "fuel": "가솔린", "price": 11270, "cc": 1995, "eff": 9.8, "unit": "km/L", "lightCar": false, "note": "마세라티 중형 SUV. 2.0 터보 330마력에 9.8km/L, 1억1,270만원부터예요.", "origin": "수입"},
+      {"id": "maserati_grecale_trofeo", "name": "마세라티 그레칼레 3.0 트로페오", "trim": "트로페오 (2026)", "type": "SUV", "fuel": "가솔린", "price": 16820, "cc": 2992, "eff": 8.0, "unit": "km/L", "lightCar": false, "note": "V6 3.0 트윈터보 530마력. 8km/L 연비와 1억6,820만원이에요.", "origin": "수입"},
+      {"id": "maserati_granturismo", "name": "마세라티 그란투리스모", "trim": "모데나 (2026)", "type": "세단", "fuel": "가솔린", "price": 22980, "cc": 2998, "eff": 8.4, "unit": "km/L", "lightCar": false, "note": "마세라티 스포츠 쿠페. 3.0 V6 트윈터보 490마력에 8.4km/L, 2억2,980만원이에요.", "origin": "수입"},
+      {"id": "gmc_canyon", "name": "GMC 캐니언 2.7 터보", "trim": "드날리 (2026)", "type": "SUV", "fuel": "가솔린", "price": 7685, "cc": 2726, "eff": 8.1, "unit": "km/L", "lightCar": false, "note": "중형 프리미엄 픽업. 2.7 터보 314마력에 8.1km/L, 7,685만원이에요.", "origin": "수입"},
+      {"id": "gmc_acadia", "name": "GMC 아카디아 2.5 터보", "trim": "드날리 얼티밋 (2026)", "type": "SUV", "fuel": "가솔린", "price": 9128, "cc": 2494, "eff": 8.9, "unit": "km/L", "lightCar": false, "note": "7인승 대형 SUV. 2.5 터보 332마력에 8.9km/L, 9,128만원이에요.", "origin": "수입"},
+      {"id": "gmc_sierra", "name": "GMC 시에라 5.3 V8", "trim": "드날리 (2026)", "type": "SUV", "fuel": "가솔린", "price": 9420, "cc": 5328, "eff": 6.6, "unit": "km/L", "lightCar": false, "note": "풀사이즈 픽업. 5.3 V8 355마력에 6.6km/L, 9,420만원부터예요.", "origin": "수입"},
+      {"id": "gmc_hummer_ev", "name": "GMC 허머 EV SUV", "trim": "에디션 1 (2026)", "type": "SUV", "fuel": "전기", "price": 24800, "cc": 0, "eff": 2.4, "unit": "km/kWh", "lightCar": false, "note": "3톤이 넘는 대형 전기 SUV. 512km 주행거리지만 전비는 2.4km/kWh로 가장 낮은 편이에요.", "range": 512, "origin": "수입"},
+      {"id": "zeekr_7x", "name": "지커 7X", "trim": "롱레인지 (2026)", "type": "SUV", "fuel": "전기", "price": 5299, "cc": 0, "eff": 4.2, "unit": "km/kWh", "lightCar": false, "note": "중국 지커의 중형 전기 SUV. 5,299만원에 483km 주행거리·800V 충전이 강점이에요.", "range": 483, "origin": "수입"},
+      {"id": "lotus_eletre", "name": "로터스 엘레트라", "trim": "600 (2026)", "type": "SUV", "fuel": "전기", "price": 16980, "cc": 0, "eff": 3.6, "unit": "km/kWh", "lightCar": false, "note": "로터스 전기 SUV. 468km 주행거리와 1억6,980만원, 트랙 지향 성능이 특징이에요.", "range": 468, "origin": "수입"},
+      {"id": "lotus_emeya", "name": "로터스 에메야", "trim": "600 (2026)", "type": "세단", "fuel": "전기", "price": 16980, "cc": 0, "eff": 4.1, "unit": "km/kWh", "lightCar": false, "note": "로터스 전기 세단. 486km 주행거리에 1억6,980만원부터예요.", "range": 486, "origin": "수입"},
+      {"id": "lotus_emira", "name": "로터스 에미라", "trim": "V6 (2026)", "type": "세단", "fuel": "가솔린", "price": 14990, "cc": 3456, "eff": 9.5, "unit": "km/L", "lightCar": false, "note": "3.5 V6 슈퍼차저 미드십 스포츠카. 9.5km/L, 1억4,990만원이에요.", "origin": "수입"},
+      {"id": "buick_e7_premier", "name": "뷰익 엘렉트라 E7", "trim": "프리미어 (2027)", "type": "SUV", "fuel": "하이브리드", "price": 5299, "cc": 1498, "eff": 14.1, "unit": "km/L", "lightCar": false, "note": "엘렉트라 E7 상위 트림. 31.7kWh 배터리로 전기만 126km 주행, 5,299만원이에요.", "origin": "수입"}
+    ];
+
+    const BUDGETS = [{"id": "all", "label": "전체", "max": 99999}, {"id": "6000", "label": "~6,000만", "max": 6000}, {"id": "7000", "label": "~7,000만", "max": 7000}, {"id": "8000", "label": "~8,000만", "max": 8000}, {"id": "10000", "label": "~1억", "max": 10000}, {"id": "15000", "label": "~1.5억", "max": 15000}, {"id": "over15000", "label": "1.5억 이상", "min": 15000, "max": 99999}];
+    const COMMUTES = [
+      { id: "r1", label: "왕복 ~10km", annualKm: 4000 },
+      { id: "r2", label: "왕복 10~20km", annualKm: 6000 },
+      { id: "r3", label: "왕복 20~30km", annualKm: 10000 },
+      { id: "r4", label: "왕복 30~40km", annualKm: 14000 },
+      { id: "r5", label: "왕복 40~50km", annualKm: 18000 },
+      { id: "r6", label: "왕복 50km 이상", annualKm: 24000 }
+    ];
+    const CHARGERS = [
+      { id: "no", label: "충전기 없음" },
+      { id: "yes", label: "충전기 있음" }
+    ];
+    const CONDITIONS = [
+      { id: "all", label: "전체" },
+      { id: "new", label: "신차" },
+      { id: "used", label: "중고차" }
+    ];
+    const FUELS = [{"id": "all", "label": "전체"}, {"id": "가솔린", "label": "가솔린"}, {"id": "디젤", "label": "디젤"}, {"id": "하이브리드", "label": "하이브리드"}, {"id": "전기", "label": "전기"}, {"id": "수소", "label": "수소"}];
+    const TYPES = [
+      { id: "all", label: "전체" },
+      { id: "경차", label: "경차" },
+      { id: "세단", label: "세단" },
+      { id: "SUV", label: "SUV" }
+    ];
+    const ORIGINS = [
+      { id: "all", label: "전체" },
+      { id: "국산", label: "국산" },
+      { id: "수입", label: "수입" }
+    ];
+
+    const state = {
+      budget: localStorage.getItem("pc_budget") || "all",
+      commute: localStorage.getItem("pc_commute") || "r3",
+      charger: localStorage.getItem("pc_charger") || "no",
+      type: localStorage.getItem("pc_type") || "all",
+      condition: localStorage.getItem("pc_condition") || "new",
+      fuel: localStorage.getItem("pc_fuel") || "all",
+      origin: localStorage.getItem("pc_origin") || "all",
+      search: "",
+      openId: null
+    };
+
+    function calcAcqTax(car) {
+      // 공급가액 기준(부가세 제외): price / 1.1
+      const base = car.price / 1.1;
+      if (car.lightCar && car.fuel !== "전기") {
+        const raw = base * 0.04;
+        return Math.max(0, Math.round(raw - 75));
+      }
+      if (car.fuel === "전기" || car.fuel === "수소") {
+        const rate = car.lightCar ? 0.04 : 0.07;
+        const raw = base * rate;
+        // 전기·수소차 취득세 감면 최대 140만원 (경차 감면과 중복 불가)
+        return Math.max(0, Math.round(raw - 140));
+      }
+      return Math.round(base * 0.07);
+    }
+
+    function calcAnnualCarTax(car) {
+      if (car.fuel === "전기" || car.fuel === "수소") return 13; // 비영업용 전기·수소차 10만원 + 교육세 3만원
+      let perCc = 80;
+      if (car.cc > 1600) perCc = 200;
+      else if (car.cc > 1000) perCc = 140;
+      const won = car.cc * perCc * 1.3; // 지방교육세 30% 포함
+      const age = car.age || 0;
+      const cut = Math.min(50, Math.max(0, (age - 2) * 5)); // 차령 감면: 3년차 5%씩 최대 50%
+      return Math.round((won * (1 - cut / 100) / 10000) * 10) / 10;
+    }
+
+    function calc5YrFuel(car, annualKm) {
+      const totalKm = annualKm * 5;
+      if (car.fuel === "전기") {
+        const kwh = totalKm / car.eff;
+        return Math.round((kwh * 320) / 10000);
+      }
+      if (car.fuel === "수소") {
+        const kg = totalKm / car.eff;
+        return Math.round((kg * 10369) / 10000);
+      }
+      const unitPrice = car.fuel === "디젤" ? 1480 : car.fuel === "LPG" ? 1100 : 1650;
+      const liters = totalKm / car.eff;
+      return Math.round((liters * unitPrice) / 10000);
+    }
+
+    function calcResidual(car) {
+      // 5년 더 타고 난 뒤(차령 age+5) 추정 잔존가치
+      const rate = Math.max(0.18, 0.75 - 0.05 * ((car.age || 0) + 5));
+      return Math.round(car.price * rate);
+    }
+
+    function renderChips(containerId, items, activeId, onPick) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      el.innerHTML = "";
+      items.forEach(item => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip" + (item.id === activeId ? " active" : "");
+        btn.textContent = item.label;
+        btn.onclick = () => onPick(item.id);
+        el.appendChild(btn);
+      });
+    }
+
+    function getBrandLogo(name) {
+      const wrap = svg => `<span class="brand-logo" aria-hidden="true">${svg}</span>`;
+      if (name.startsWith("현대")) {
+        return wrap(`<svg viewBox="0 0 36 24"><ellipse cx="18" cy="12" rx="15.5" ry="9" fill="none" stroke="#002C5F" stroke-width="2.3"/><path d="M10.2 17.5 L13.4 6.5 L15.6 6.5 L14.2 11.4 C16.3 10.6 19.2 10.7 20.6 11.4 L22.1 6.5 L24.5 6.5 L21.3 17.5 L18.9 17.5 L20.2 13.0 C18.5 12.3 15.8 12.3 13.7 13.1 L12.4 17.5 Z" fill="#002C5F"/></svg>`);
+      }
+      if (name.startsWith("기아")) {
+        return wrap(`<svg viewBox="0 0 40 20"><path d="M4 15.5 V4.5 H7 V9.2 L12.2 4.5 H16 L10.2 9.8 L16.2 15.5 H12.4 L7 10.4 V15.5 Z M18.5 15.5 V4.5 H21.5 V15.5 Z M24.2 15.5 L29.2 4.5 H32.2 L37.2 15.5 H34 L30.7 8 L27.4 15.5 Z" fill="#05141F"/></svg>`);
+      }
+      if (name.startsWith("KG모빌리티")) {
+        return wrap(`<svg viewBox="0 0 36 24"><rect x="2" y="3" width="32" height="18" rx="5" fill="#1E3A5F"/><text x="18" y="15.5" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="800" font-family="Arial,sans-serif" letter-spacing="0.5">KGM</text></svg>`);
+      }
+      if (name.startsWith("쉐보레")) {
+        return wrap(`<svg viewBox="0 0 32 32"><path d="M4 13.5 H11.5 V10 H20.5 V13.5 H28 L26 18.5 H20.5 V22 H11.5 V18.5 H6 Z" fill="#D4A017" stroke="#9C730C" stroke-width="1.2" stroke-linejoin="round"/></svg>`);
+      }
+      if (name.startsWith("르노")) {
+        return wrap(`<svg viewBox="0 0 32 32"><polygon points="16,4 25,16 16,28 7,16" fill="none" stroke="#1F2937" stroke-width="2.3" stroke-linejoin="round"/><polygon points="16,9.5 20.5,16 16,22.5 11.5,16" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round"/></svg>`);
+      }
+      if (name.startsWith("테슬라")) {
+        return wrap(`<svg viewBox="0 0 32 32"><path d="M6 9.5 Q16 6.5 26 9.5 L24.8 11.8 Q16 9.6 7.2 11.8 Z M13.5 12.2 H18.5 L16 26.5 Z" fill="#E82127"/></svg>`);
+      }
+      if (name.startsWith("BYD")) {
+        return wrap(`<svg viewBox="0 0 32 32"><rect x="3" y="9" width="26" height="14" rx="7" fill="#D91F26"/><text x="16" y="19.5" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="800" font-family="Arial,sans-serif">BYD</text></svg>`);
+      }
+      if (name.startsWith("토요타")) {
+        return wrap(`<svg viewBox="0 0 32 32"><ellipse cx="16" cy="16" rx="12" ry="8" fill="none" stroke="#EB0A1E" stroke-width="2"/><ellipse cx="16" cy="16" rx="4" ry="8" fill="none" stroke="#EB0A1E" stroke-width="1.8"/><ellipse cx="16" cy="12.5" rx="8" ry="3.2" fill="none" stroke="#EB0A1E" stroke-width="1.8"/></svg>`);
+      }
+      if (name.startsWith("혼다")) {
+        return wrap(`<svg viewBox="0 0 32 32"><rect x="6" y="6" width="20" height="20" rx="5" fill="none" stroke="#CC0000" stroke-width="2.1"/><path d="M10.5 10.5 L11.5 21.5 M21.5 10.5 L20.5 21.5 M11.2 16.5 H20.8" fill="none" stroke="#CC0000" stroke-width="2.2" stroke-linecap="round"/></svg>`);
+      }
+      if (name.startsWith("폭스바겐")) {
+        return wrap(`<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11.5" fill="none" stroke="#001E50" stroke-width="2.2"/><path d="M10.5 8.5 L16 17.5 L21.5 8.5 M8.5 14 L13.5 23.5 L16 18.5 L18.5 23.5 L23.5 14" fill="none" stroke="#001E50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
+      }
+      if (name.startsWith("미니")) {
+        return wrap(`<svg viewBox="0 0 32 32"><path d="M3 13 H10 M4 16 H9 M5 19 H10 M22 13 H29 M23 16 H28 M22 19 H27" stroke="#111111" stroke-width="1.8" stroke-linecap="round"/><circle cx="16" cy="16" r="6" fill="#111111"/><text x="16" y="18.2" text-anchor="middle" fill="#FFFFFF" font-size="5.5" font-weight="800" font-family="Arial,sans-serif">MINI</text></svg>`);
+      }
+      if (name.startsWith("BMW")) {
+        return wrap(`<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="#111111"/><circle cx="16" cy="16" r="7.5" fill="#FFFFFF"/><path d="M16 8.5 A7.5 7.5 0 0 0 8.5 16 H16 Z" fill="#0066B1"/><path d="M16 16 H23.5 A7.5 7.5 0 0 1 16 23.5 Z" fill="#0066B1"/></svg>`);
+      }
+      if (name.startsWith("제네시스")) {
+        return wrap(`<svg viewBox="0 0 38 24"><path d="M2 8.5 L12.5 10.5 L14.5 14 L5.5 13 Z M36 8.5 L25.5 10.5 L23.5 14 L32.5 13 Z" fill="#222222"/><polygon points="19,5 24,9 24,15 19,19 14,15 14,9" fill="#111111" stroke="#B8860B" stroke-width="1.3"/></svg>`);
+      }
+      if (name.startsWith("벤츠")) {
+        return wrap(`<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11.5" fill="none" stroke="#1F2937" stroke-width="2"/><path d="M16 4.5 V16 L25.5 22 M16 16 L6.5 22" fill="none" stroke="#1F2937" stroke-width="2" stroke-linecap="round"/></svg>`);
+      }
+      if (name.startsWith("아우디")) {
+        return wrap(`<svg viewBox="0 0 44 20"><circle cx="10" cy="10" r="5.5" fill="none" stroke="#111111" stroke-width="1.8"/><circle cx="18" cy="10" r="5.5" fill="none" stroke="#111111" stroke-width="1.8"/><circle cx="26" cy="10" r="5.5" fill="none" stroke="#111111" stroke-width="1.8"/><circle cx="34" cy="10" r="5.5" fill="none" stroke="#111111" stroke-width="1.8"/></svg>`);
+      }
+      if (name.startsWith("볼보")) {
+        return wrap(`<svg viewBox="0 0 32 32"><circle cx="15" cy="17" r="9" fill="none" stroke="#003057" stroke-width="2.1"/><path d="M21.5 10.5 L26.5 5.5 M21.5 5.5 H26.5 V10.5" fill="none" stroke="#003057" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="5" y="14.5" width="20" height="5" rx="1" fill="#003057"/><text x="15" y="18.2" text-anchor="middle" fill="#FFFFFF" font-size="4.3" font-weight="800" font-family="Arial,sans-serif">VOLVO</text></svg>`);
+      }
+      if (name.startsWith("폴스타")) {
+        return wrap(`<svg viewBox="0 0 32 32"><path d="M16 3 L18.5 13.5 L29 16 L18.5 18.5 L16 29 L13.5 18.5 L3 16 L13.5 13.5 Z" fill="#1F2937"/></svg>`);
+      }
+      if (name.startsWith("렉서스")) {
+        return wrap(`<svg viewBox="0 0 36 24"><ellipse cx="18" cy="12" rx="14.5" ry="9" fill="none" stroke="#1F2937" stroke-width="2"/><path d="M14 6.5 L11.5 15.5 H24.5" fill="none" stroke="#1F2937" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
+      }
+      if (name.startsWith("포르쉐")) {
+        return wrap(`<svg viewBox="0 0 32 32"><path d="M16 3 L27 6 V16 C27 22.5 22 27 16 29.5 C10 27 5 22.5 5 16 V6 Z" fill="#FFFFFF" stroke="#B12B28" stroke-width="1.8"/><path d="M16 5.5 L25 7.8 V16 C25 21.4 21 25.2 16 27.3 C11 25.2 7 21.4 7 16 V7.8 Z" fill="none" stroke="#D4A33B" stroke-width="1"/><rect x="10" y="10.5" width="12" height="6" rx="1" fill="#111111"/><text x="16" y="15.2" text-anchor="middle" fill="#FFFFFF" font-size="4.1" font-weight="800" font-family="Arial,sans-serif">PORSCHE</text><path d="M10 19.5 H22 M10 22 H22" stroke="#111111" stroke-width="1.1"/></svg>`);
+      }
+      if (name.startsWith("포드")) {
+        return wrap(`<svg viewBox="0 0 40 24"><ellipse cx="20" cy="12" rx="18" ry="9.5" fill="#003478"/><ellipse cx="20" cy="12" rx="15.5" ry="7.2" fill="none" stroke="#FFFFFF" stroke-width="1"/><text x="20" y="15.2" text-anchor="middle" fill="#FFFFFF" font-size="8" font-style="italic" font-weight="700" font-family="Georgia,serif">Ford</text></svg>`);
+      }
+      if (name.startsWith("링컨")) {
+        return wrap(`<svg viewBox="0 0 32 32"><rect x="5" y="5" width="22" height="22" rx="3" fill="none" stroke="#111111" stroke-width="2"/><path d="M16 7 L18 14 L25 16 L18 18 L16 25 L14 18 L7 16 L14 14 Z" fill="#111111"/></svg>`);
+      }
+      if (name.startsWith("지프") || name.startsWith("짚")) {
+        return wrap(`<svg viewBox="0 0 36 24"><rect x="2" y="9" width="7" height="6" fill="#1F2937"/><rect x="27" y="9" width="7" height="6" fill="#1F2937"/><rect x="10" y="6" width="16" height="12" rx="2" fill="none" stroke="#1F2937" stroke-width="1.8"/><path d="M13 8 V16 M16 8 V16 M20 8 V16 M23 8 V16" stroke="#1F2937" stroke-width="1.4"/></svg>`);
+      }
+      if (name.startsWith("캐딜락")) {
+        return wrap(`<svg viewBox="0 0 32 32"><path d="M6 5 H26 V17 C26 22.5 21.5 26.5 16 28 C10.5 26.5 6 22.5 6 17 Z" fill="none" stroke="#1F2937" stroke-width="2"/><path d="M10 9 H22 V13 H18 V17 H22 V21 H12 V13 H10 Z" fill="#B08D57"/></svg>`);
+      }
+      if (name.startsWith("랜드로버")) {
+        return wrap(`<svg viewBox="0 0 40 24"><ellipse cx="20" cy="12" rx="18" ry="9.5" fill="none" stroke="#005A2B" stroke-width="2"/><text x="20" y="14.4" text-anchor="middle" fill="#005A2B" font-size="5.2" font-weight="800" font-family="Arial,sans-serif">LAND ROVER</text></svg>`);
+      }
+      if (name.startsWith("푸조")) {
+        return wrap(`<svg viewBox="0 0 32 32"><path d="M6 4 H26 V18 C26 23 21.5 27 16 29 C10.5 27 6 23 6 18 Z" fill="#0B1F3A"/><path d="M11 11 L16 7 L21 11 V18 L16 22 L11 18 Z" fill="none" stroke="#FFFFFF" stroke-width="1.6"/><path d="M13 14 H19" stroke="#D4AF37" stroke-width="1.6"/></svg>`);
+      }
+      if (name.startsWith("마세라티")) {
+        return wrap(`<svg viewBox="0 0 32 32"><path d="M16 7 V26 M9 10 C9 16 12 18 16 18 C20 18 23 16 23 10" fill="none" stroke="#1F2937" stroke-width="2.2" stroke-linecap="round"/><path d="M9 10 L7 6.5 M16 7 L16 4 M23 10 L25 6.5" stroke="#1F2937" stroke-width="2" stroke-linecap="round"/><path d="M12 22 H20" stroke="#1F2937" stroke-width="2" stroke-linecap="round"/></svg>`);
+      }
+      if (name.startsWith("GMC")) {
+        return wrap(`<svg viewBox="0 0 36 24"><rect x="2" y="4" width="32" height="16" rx="3" fill="#C8102E"/><text x="18" y="16" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="800" font-family="Arial,sans-serif" letter-spacing="0.6">GMC</text></svg>`);
+      }
+      if (name.startsWith("지커")) {
+        return wrap(`<svg viewBox="0 0 32 32"><rect x="4" y="4" width="24" height="24" rx="4" fill="#111111"/><path d="M10 11 H22 L10 21 H22" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linejoin="round"/></svg>`);
+      }
+      if (name.startsWith("로터스")) {
+        return wrap(`<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="#FFD200"/><circle cx="16" cy="16" r="5.5" fill="#0B6E3B"/><text x="16" y="29.5" text-anchor="middle" fill="#111111" font-size="4.6" font-weight="800" font-family="Arial,sans-serif">LOTUS</text></svg>`);
+      }
+      if (name.startsWith("뷰익")) {
+        return wrap(`<svg viewBox="0 0 32 32"><path d="M4 9 L9 7 L13 9 V17 L8 19 L4 17 Z" fill="#E4002B"/><path d="M11.5 12 L16.5 10 L21.5 12 V20 L16.5 22 L11.5 20 Z" fill="#B8BCC2"/><path d="M18.5 9 L23.5 7 L28 9 V17 L23 19 L18.5 17 Z" fill="#1B5EAB"/></svg>`);
+      }
+      return "";
+    }
+
+    function render() {
+      const budgetObj = BUDGETS.find(b => b.id === state.budget) || BUDGETS[0];
+      const commuteObj = COMMUTES.find(c => c.id === state.commute) || COMMUTES[1];
+
+      document.getElementById("annual-km-label").textContent = `연 ${commuteObj.annualKm.toLocaleString()}km 기준`;
+
+      renderChips("budget-chips", BUDGETS, state.budget, id => {
+        state.budget = id;
+        localStorage.setItem("pc_budget", id);
+        render();
+      });
+      renderChips("commute-chips", COMMUTES, state.commute, id => {
+        state.commute = id;
+        localStorage.setItem("pc_commute", id);
+        render();
+      });
+      renderChips("charger-chips", CHARGERS, state.charger, id => {
+        state.charger = id;
+        localStorage.setItem("pc_charger", id);
+        render();
+      });
+      renderChips("condition-chips", CONDITIONS, state.condition, id => {
+        state.condition = id;
+        localStorage.setItem("pc_condition", id);
+        render();
+      });
+      renderChips("fuel-chips", FUELS, state.fuel, id => {
+        state.fuel = id;
+        localStorage.setItem("pc_fuel", id);
+        render();
+      });
+      renderChips("type-chips", TYPES, state.type, id => {
+        state.type = id;
+        localStorage.setItem("pc_type", id);
+        render();
+      });
+      renderChips("origin-chips", ORIGINS, state.origin, id => {
+        state.origin = id;
+        localStorage.setItem("pc_origin", id);
+        render();
+      });
+
+      const q = (state.search || "").trim().toLowerCase();
+      const tokens = q ? q.split(/\s+/) : [];
+
+      const list = CARS
+        .filter(c => c.price <= budgetObj.max && c.price >= (budgetObj.min || 0))
+        .filter(c => state.type === "all" || c.type === state.type)
+        .filter(c => state.fuel === "all" || c.fuel === state.fuel)
+        .filter(c => state.condition === "all" || (state.condition === "used" ? c.used : !c.used))
+        .filter(c => state.origin === "all" || (state.origin === "수입" ? c.origin === "수입" : c.origin !== "수입"))
+        .filter(c => tokens.every(tok => (c.name + " " + c.trim + " " + c.type + " " + c.fuel).toLowerCase().includes(tok)))
+        .map(c => {
+          const acqTax = calcAcqTax(c);
+          const tax5 = Math.round(calcAnnualCarTax(c) * 5);
+          const fuel5 = calc5YrFuel(c, commuteObj.annualKm);
+          const maintBase = c.used ? ((c.age || 0) >= 10 ? 400 : 250) : 100;
+          const maint5 = Math.round(maintBase * (c.origin === "수입" ? 1.6 : 1));
+          const residual = calcResidual(c);
+          const net = c.price + acqTax + tax5 + fuel5 + maint5 - residual;
+          const monthlyMaint = Math.round(((tax5 + fuel5 + maint5) / 60) * 10) / 10;
+          const chargerPenalty = (state.charger === "no" && c.fuel === "전기") ? 1 : 0;
+          return { ...c, acqTax, tax5, fuel5, maint5, residual, net, monthlyMaint, chargerPenalty };
+        })
+        .sort((a, b) => (a.chargerPenalty - b.chargerPenalty) || (a.net - b.net));
+
+      const bestEl = document.getElementById("best-card");
+      const listEl = document.getElementById("car-list");
+      listEl.innerHTML = "";
+
+      if (list.length === 0) {
+        bestEl.innerHTML = `
+          <div class="summary-kicker">조건에 맞는 차량이 없어요</div>
+          <div class="summary-title">예산이나 검색어, 차종 조건을 조금 넓혀 보세요</div>
+        `;
+        listEl.innerHTML = `<div class="empty">선택하신 조건에 맞는 차량이 없어요.</div>`;
+        return;
+      }
+
+      const best = list[0];
+      bestEl.innerHTML = `
+        <div class="summary-kicker">현재 조건 1위 추천 · 5년 실질비용(잔존가치 반영) 기준</div>
+        <div class="summary-title-row">${getBrandLogo(best.name)}<div class="summary-title">${best.name}</div></div>
+        <div class="summary-num">${best.net.toLocaleString()}<span>만 원 (5년 순지출 · 월 유지비 약 ${best.monthlyMaint.toFixed(1)}만 원)</span></div>
+        <div class="summary-sub">${best.note}</div>
+      `;
+
+      list.forEach((car, idx) => {
+        const card = document.createElement("div");
+        card.className = "car-card" + (state.openId === car.id ? " open" : "");
+        card.onclick = () => {
+          state.openId = state.openId === car.id ? null : car.id;
+          render();
+        };
+
+        const tags = [];
+        if (idx === 0) tags.push(`<span class="tag good">실질비용 1위</span>`);
+        if (car.used) tags.push(`<span class="tag ev">중고 ${car.year}년식</span>`);
+        if (car.lightCar) tags.push(`<span class="tag good">경차 혜택</span>`);
+        if (car.fuel === "전기") {
+          tags.push(`<span class="tag ev">전기차 · ${car.range}km</span>`);
+          if (state.charger === "no") tags.push(`<span class="tag warn">충전기 없음 주의</span>`);
+        } else if (car.fuel === "수소") {
+          tags.push(`<span class="tag ev">수소차 · ${car.range}km</span>`);
+        } else if (car.fuel === "하이브리드") {
+          tags.push(`<span class="tag good">고연비 ${car.eff}km/L</span>`);
+        } else if (car.fuel === "디젤") {
+          tags.push(`<span class="tag ev">디젤 ${car.eff}km/L</span>`);
+        } else if (car.fuel === "LPG") {
+          tags.push(`<span class="tag ev">LPG ${car.eff}km/L</span>`);
+        }
+
+        card.innerHTML = `
+          <div class="car-top">
+            <div class="car-left">
+              ${getBrandLogo(car.name)}
+              <div>
+                <div class="car-rank">${idx + 1}위 · ${car.type} · ${car.fuel}</div>
+                <div class="car-name">${car.name}</div>
+                <div class="car-meta">${car.trim} · ${car.eff} ${car.unit}</div>
+              </div>
+            </div>
+            <div class="car-price-col">
+              <div class="car-tco">${car.net.toLocaleString()}만 원</div>
+              <div class="car-tco-label">${car.used ? "중고" : "차값"} ${car.price.toLocaleString()}만 · 월 유지 ${car.monthlyMaint.toFixed(1)}만</div>
+            </div>
+          </div>
+          <div class="tags">${tags.join("")}</div>
+          <div class="detail">
+            <div class="detail-row"><span>${car.used ? "중고 구입가" : "차량 시작가"}</span><span>${car.price.toLocaleString()}만 원</span></div>
+            <div class="detail-row"><span>예상 취득세</span><span>${car.acqTax.toLocaleString()}만 원</span></div>
+            <div class="detail-row"><span>5년 자동차세</span><span>${car.tax5.toLocaleString()}만 원</span></div>
+            <div class="detail-row"><span>5년 연료/충전비</span><span>${car.fuel5.toLocaleString()}만 원</span></div>
+            <div class="detail-row"><span>5년 정비·소모품 예비</span><span>${car.maint5.toLocaleString()}만 원</span></div>
+            <div class="detail-row"><span>한 달 평균 유지비 (세금·유류·정비)</span><span>약 ${car.monthlyMaint.toFixed(1)}만 원</span></div>
+            <div class="detail-row"><span>5년 뒤 예상 잔존가치</span><span>-${car.residual.toLocaleString()}만 원</span></div>
+            <div class="detail-row"><span>5년 실질비용</span><span>${car.net.toLocaleString()}만 원</span></div>
+            <div class="detail-note">${car.note}</div>
+            <div class="photo-links">
+              <a class="photo-link" href="https://search.naver.com/search.naver?where=image&query=${encodeURIComponent(car.name + (car.year ? ' ' + car.year : ''))}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">🔍 네이버 디자인·사진</a>
+              <a class="photo-link" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(car.name + (car.year ? ' ' + car.year : ''))}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">🌐 구글 이미지</a>
+            </div>
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    const searchEl = document.getElementById("search-input");
+    if (searchEl) {
+      searchEl.value = state.search;
+      searchEl.addEventListener("input", () => {
+        state.search = searchEl.value;
+        render();
+      });
+    }
+
+    render();
+
+    (function setupTheme() {
+      const btn = document.getElementById("theme-btn");
+      const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const saved = localStorage.getItem("pc_theme");
+      if (saved) document.documentElement.dataset.theme = saved;
+      function isDarkNow() {
+        return document.documentElement.dataset.theme
+          ? document.documentElement.dataset.theme === "dark"
+          : systemDark;
+      }
+      function sync() {
+        btn.textContent = isDarkNow() ? "밝게 보기" : "어둡게 보기";
+      }
+      btn.onclick = () => {
+        const next = isDarkNow() ? "light" : "dark";
+        document.documentElement.dataset.theme = next;
+        localStorage.setItem("pc_theme", next);
+        sync();
+      };
+      sync();
+    })();
+
+  </script>
+</body>
+</html>
