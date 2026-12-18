@@ -971,12 +971,14 @@
             <div class="car-price-col">
               <div class="car-tco">${car.net.toLocaleString()}만 원</div>
               <div class="car-tco-label">${car.used ? "중고" : "차값"} ${car.price.toLocaleString()}만 · 월 유지 ${car.monthlyMaint.toFixed(1)}만</div>
+              <div class="car-tco-label">초기비용(취득세 포함) ${(car.price + car.acqTax).toLocaleString()}만</div>
             </div>
           </div>
           <div class="tags">${tags.join("")}</div>
           <div class="detail">
             <div class="detail-row"><span>${car.used ? "중고 구입가" : "차량 시작가"}</span><span>${car.price.toLocaleString()}만 원</span></div>
             <div class="detail-row"><span>예상 취득세</span><span>${car.acqTax.toLocaleString()}만 원</span></div>
+            <div class="detail-row"><span>초기비용 (차값+취득세)</span><span>${(car.price + car.acqTax).toLocaleString()}만 원</span></div>
             <div class="detail-row"><span>5년 자동차세</span><span>${car.tax5.toLocaleString()}만 원</span></div>
             <div class="detail-row"><span>5년 연료/충전비</span><span>${car.fuel5.toLocaleString()}만 원</span></div>
             <div class="detail-row"><span>5년 정비·소모품 예비</span><span>${car.maint5.toLocaleString()}만 원</span></div>
